@@ -105,15 +105,15 @@ dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;pa
  <label for="centro">Centro <small id="exemplo"></small><input id="centro" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
  <div class="dois">
   <label for="dist">Distância <small>em NM</small><input id="dist" inputmode="decimal"></label>
-  <label for="elev">Altura do terreno no centro <small>em pés</small><input id="elev" inputmode="numeric"></label>
-  <label for="alt">Altitude <small>em pés</small><input id="alt" inputmode="numeric"></label>
+  <label for="elev" hidden>Elevação do terreno <small>em pés</small><input id="elev" inputmode="numeric"></label>
+  <label for="alt">Altura sobre o ponto <small>em pés</small><input id="alt" inputmode="numeric"></label>
   <label for="vel">Velocidade <small>em nós</small><input id="vel" inputmode="numeric"></label>
-  <button id="msl">Nível do mar</button><button id="agl">Acima do centro</button>
+  <button id="msl" hidden>Nível do mar</button><button id="agl" hidden>Acima do centro</button>
   <button id="esq">Curva à esquerda</button><button id="dir">Curva à direita</button>
  </div>
  <p id="erro" role="alert"></p>
  <dl id="conta"></dl>
- <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas magnéticas (modelo WMM2025), sem vento. O mapa e os setores usam o norte magnético. A altura do terreno (elevação) aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com altura aproximada.</p>
+ <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas magnéticas (modelo WMM2025), sem vento. O mapa e os setores usam o norte magnético. A altura é contada a partir do que houver no ponto no mapa 3D (chão ou telhado).</p>
 
 </section></div></main>
 <style>
@@ -154,7 +154,7 @@ h1{font-size:22px;margin:0 0 10px}
  <label>Proa para o centro <small>magnética</small><input id="c-proa" inputmode="numeric" maxlength="3"></label>
  <label>Distância <small>em NM</small><input id="c-dist" inputmode="decimal"></label>
  <label>Altura sobre o ponto <small>em pés</small><input id="c-alt" inputmode="numeric"></label>
- <label>Elevação do terreno no ponto <small>em pés, da carta</small><input id="c-elev" inputmode="numeric"></label>
+ <label id="lElev" class="inteiro" hidden>Elevação do terreno no ponto <small>em pés: não consegui ler no mapa</small><input id="c-elev" inputmode="numeric"></label>
  <label class="inteiro">Velocidade <small>em nós (em branco, usa 200)</small><input id="c-vel" inputmode="numeric"></label>
  <p class="inteiro" id="cErro" role="alert"></p>
  <button class="abrir inteiro" id="bPronto">Pronto</button>
@@ -164,7 +164,7 @@ h1{font-size:22px;margin:0 0 10px}
 <style>
 #config{position:fixed;inset:0;z-index:40;overflow-y:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
 #config[hidden]{display:none}#fc{max-width:620px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;align-items:end}
-#fc .inteiro,#fc h1,#fc #instalar{grid-column:1/-1;margin:0}#fc input:focus{border-color:var(--orb)}#fc input{font-size:18px;font-weight:700}#cLida{font-size:14px;min-height:21px}#cErro{color:var(--orb);font-weight:700}#cErro:empty{display:none}
+#fc .inteiro,#fc h1,#fc #instalar{grid-column:1/-1;margin:0}#fc input:focus{border-color:var(--orb)}#fc input{font-size:18px;font-weight:700}#cLida{font-size:14px;min-height:21px}#cErro{color:var(--orb);font-weight:700}#cErro:empty{display:none}label[hidden],button[hidden]{display:none!important}
 #bPronto{border:0;min-height:56px;font-size:20px}
 .topo{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}.topo h1{margin:0}#bVolta,#bNova{min-height:40px;padding:4px 8px}
 </style>
@@ -173,7 +173,7 @@ h1{font-size:22px;margin:0 0 10px}
 const $=i=>document.getElementById(i),R=Math.PI/180;
 const S=['Norte','Nordeste','Leste','Sudeste','Sul','Sudoeste','Oeste','Noroeste'],A=['N','NE','L','SE','S','SO','O','NO'];
 const campos=['centro','dist','elev','alt','vel'];
-const ini={centro:'-23.5275, -46.6786',dist:'2',elev:'2390',alt:'5000',vel:'200',ref:'msl',curva:-1,b:0,fmt:'dec',sel:0};
+const ini={centro:'-23.5275, -46.6786',dist:'2',elev:'2390',alt:'2600',vel:'200',ref:'agl',curva:-1,b:0,fmt:'dec',sel:0};
 let zoom=0,e={...ini},digitando=false,cena,mapa,carrega,voando=false,gira=0,sobe=0,fov=60;
 const num=t=>{t=String(t).trim().replace(',','.');return /^-?\d+(\.\d+)?$/.test(t)?+t:NaN};
 // UTM (WGS84, série de Krüger) e MGRS
@@ -297,6 +297,7 @@ function comeca(d){
  e={...ini,...g,...(d&&d.centro!==undefined?d:{})};
  if(!(e.b>=0&&e.b<360))e.b=0;
  if(!g.sm){e.b=mod(Math.round(e.b/45)*45+dm());e.sm=1}
+ if(e.ref==='msl'){e.alt=String(Math.max(100,Math.round((num(e.alt)-num(e.elev))/100)*100)||2600);e.ref='agl'}
  e.sel=e.b;
  for(const c of campos)$(c).value=e[c];pinta();
 }
@@ -330,7 +331,7 @@ function camera(){
  sobe=Math.max(-89-(r.tilt-90),Math.min(20-(r.tilt-90),sobe));
  if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
  if(sobe)c.lookUp(sobe*R);
- $('vProa').textContent=tres(mag(r.proaC))+'M';$('rProa').value=Math.round(mod(mag(r.proaC)))%360;linha(r);linhaAr(r);$('vZoom').textContent=br(60/fov,1)+'×';
+ $('vProa').textContent=tres(mag(r.proaC))+'M';$('rProa').value=Math.round(mod(mag(r.proaC)))%360;linha(r);linhaAr(r);if(r.c.join()!==manual)terreno(r.c);$('vZoom').textContent=br(60/fov,1)+'×';
  $('hud').textContent=`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
  cena.scene.requestRender();
 }
@@ -369,6 +370,27 @@ $('rD').oninput=()=>{const v=String(+(+$('rD').value).toFixed(1)).replace('.',',
 $('bOlha').onclick=()=>{gira=sobe=0;camera()};
 $('bSel').onclick=()=>{if(voando)para();gira=sobe=0;muda({b:e.sel})};
 // linha no chão: do ponto da órbita na proa escolhida até o centro
+let lido='',espera=0,manual='';
+function terreno(c){
+ const k=c.join();if(k===lido)return;lido=k;clearTimeout(espera);
+ espera=setTimeout(async()=>{
+  $('estado').textContent='Lendo o terreno';
+  const gira_=setInterval(()=>cena.scene.requestRender(),50);let h;
+  try{
+   const fora=[linhaPrim,linha3d&&linha3d._polylineCollection,pontos].filter(Boolean);
+   const r=await Promise.race([cena.scene.sampleHeightMostDetailed([Cesium.Cartographic.fromDegrees(c[1],c[0])],fora),new Promise(x=>setTimeout(()=>x([]),20000))]);
+   h=r[0]&&r[0].height;
+  }catch{}
+  clearInterval(gira_);
+  if(k!==lido)return;
+  if(Number.isFinite(h)){
+   $('estado').textContent='';$('lElev').hidden=true;
+   e.elev=String(Math.round(h/.3048));$('elev').value=e.elev;pinta();camera();
+  }else{
+   lido='';$('estado').textContent='';$('lElev').hidden=false;$('cErro').textContent='Não consegui ler o terreno. Digite a elevação em pés.';$('c-elev').value='';$('config').hidden=false;manual=k;
+  }
+ },600);
+}
 let linhaOn=true,linhaChave='',linhaPrim=null,linha3d=null,ponto=null,pontos=null,pOrb=null;
 function linhaAr(r){
  const d=num(e.dist)*1852,hm=r.h*.3048-d*d/12742000,b=e.sel*R,centro=Cesium.Cartesian3.fromDegrees(...r.alvo);
@@ -448,7 +470,7 @@ $('c-centro').oninput=pagina;
 $('fc').onsubmit=v=>{
  v.preventDefault();
  const val=i=>$('c-'+i).value.trim(),n=i=>num(val(i).replace(/^(\d{1,2})\.(\d{3})$/,'$1$2')),erro=(t,i)=>{$('cErro').textContent=t;if(i){$('c-'+i).scrollIntoView({block:'center'});$('c-'+i).focus({preventScroll:true})}};
- const c=coord(val('centro')),p=num(val('proa')),d=num(val('dist')),h=n('alt'),el=n('elev'),ve=val('vel')?n('vel'):200;
+ const c=coord(val('centro')),p=num(val('proa')),d=num(val('dist')),h=n('alt'),el=$('lElev').hidden?num(e.elev)||0:n('elev'),ve=val('vel')?n('vel'):200;
  if(!c)return erro('Confira a coordenada do centro.','centro');
  if(!lado)return erro('Escolha órbita à esquerda ou à direita.');
  if(!(p>=0&&p<=360))return erro('Digite a proa para o centro, de 0 a 360.','proa');
@@ -467,7 +489,7 @@ $('bVolta').onclick=()=>{if(voando)para();$('config').hidden=false};
 $('bNova').onclick=()=>{
  if(voando)para();
  for(const i of['centro','proa','dist','alt','elev','vel'])$('c-'+i).value='';
- lado=0;zoom=0;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;
+ lado=0;zoom=0;$('lElev').hidden=true;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;
 };
 pagina();
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
