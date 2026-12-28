@@ -182,7 +182,7 @@ h1{font-size:22px;margin:0 0 10px}
    <label>Leste (E)<input id="mE" inputmode="numeric" maxlength="5" placeholder="28700"></label>
    <label>Norte (N)<input id="mN" inputmode="numeric" maxlength="5" placeholder="96900"></label>
   </div>
-  <div class="botoes"><button type="button" id="bMapa">Escolher no mapa</button><button type="button" id="bColar" aria-pressed="false">Colar coordenada inteira</button></div>
+  <div class="botoes"><button type="button" id="bMapa">Escolher no mapa</button><button type="button" id="bAqui">Minha posição</button><button type="button" id="bColar" aria-pressed="false">Colar coordenada inteira</button></div>
  </div>
  <label class="inteiro" id="lColar" hidden>Coordenada completa<input id="c-centro" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
  <p class="inteiro" id="cLida" role="status"></p>
@@ -655,13 +655,27 @@ $('bMapa').onclick=async()=>{
   camadas[1].addTo(mp);
   mp.on('click',v=>{const p=v.latlng.wrap();marcar([p.lat,p.lng])});
  }else{mp.invalidateSize();if(c)mp.setView(c,Math.max(mp.getZoom(),12))}
- if(c)marcar(c);else{if(marca)marca.remove();marca=escolhido=null;$('bUsa').disabled=true;$('pEscolha').textContent='Aproxime e toque no ponto.'}
+ if(c)marcar(c);else{if(marca)marca.remove();marca=escolhido=null;$('bUsa').disabled=true;$('pEscolha').textContent='Aproxime e toque no ponto.';
+  posicao(l=>{if(!escolhido&&!$('escolha').hidden)mp.setView(l,13)})}
 };
 $('bCamada').onclick=()=>{mp.removeLayer(camadas[+sat]);sat=!sat;camadas[+sat].addTo(mp);$('bCamada').textContent=sat?'Ruas':'Satélite'};
 $('bFecha').onclick=()=>{$('escolha').hidden=true};
 $('bUsa').onclick=()=>{
- if(!escolhido)return;colar=false;limpaMasc();enche(escolhido);$('c-centro').value=escreve(escolhido,cfmt);$('cErro').textContent='';$('escolha').hidden=true;pagina();
+ if(!escolhido)return;auto=false;colar=false;limpaMasc();enche(escolhido);$('c-centro').value=escreve(escolhido,cfmt);$('cErro').textContent='';$('escolha').hidden=true;pagina();
 };
+// posição do aparelho: já vem preenchida, e um toque no campo apaga para digitar outra
+let auto=false;
+const CAMPOS_COORD=['mLat','mLon','mZona','mQuad','mE','mN','c-centro'];
+const posicao=(sim,nao)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(q=>sim([q.coords.latitude,q.coords.longitude]),()=>nao&&nao(),{enableHighAccuracy:true,timeout:10000,maximumAge:60000}):nao&&nao();
+function preenche(c){
+ colar=false;limpaMasc();enche(c);$('c-centro').value=escreve(c,cfmt);$('cErro').textContent='';auto=true;pagina();
+ $('cLida').textContent='Sua posição atual: '+escreve(c,'gmc')+'. Toque no campo para trocar.';
+}
+const vazio=()=>CAMPOS_COORD.every(i=>!$(i).value);
+const sugere=()=>posicao(c=>{if(vazio()&&!$('config').hidden)preenche(c)});
+for(const i of CAMPOS_COORD)$(i).addEventListener('focus',()=>{if(!auto)return;auto=false;limpaMasc();$('c-centro').value='';pagina()});
+$('bAqui').onclick=()=>{$('cErro').textContent='';$('cLida').textContent='Procurando sua posição';
+ posicao(preenche,()=>{pagina();$('cErro').textContent='Não consegui pegar sua posição. Libere a localização para este site.'})};
 function pagina(){
  for(const b of document.querySelectorAll('[data-g]'))b.setAttribute('aria-pressed',b.dataset.g===cfmt);
  const F=FMT[cfmt];
@@ -695,9 +709,9 @@ $('bVolta').onclick=()=>{if(voando)para();$('config').hidden=false};
 $('bNova').onclick=()=>{
  if(voando)para();
  for(const i of['centro','elev'])$('c-'+i).value='';pronto=false;
- zoom=0;limpaMasc();colar=false;$('lElev').hidden=true;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;
+ zoom=0;limpaMasc();colar=false;$('lElev').hidden=true;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;auto=false;sugere();
 };
-pagina();
+pagina();sugere();
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let dispensou=false;try{dispensou=!!localStorage.semInstalar}catch{}
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
