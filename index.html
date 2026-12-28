@@ -4,15 +4,14 @@
 <meta name="description" content="Escolha a coordenada, a distância, a altitude e a proa, e abra o Google Earth na posição da aeronave.">
 <meta property="og:title" content="Órbita no Google Earth"><meta property="og:type" content="website">
 <meta property="og:description" content="Escolha a coordenada, a distância, a altitude e a proa, e abra o Google Earth na posição da aeronave.">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#a3125f">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0b100c">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Órbita">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 @font-face{font-family:B612;font-weight:400;font-display:swap;src:url(b612-400.woff2)}
 @font-face{font-family:B612;font-weight:700;font-display:swap;src:url(b612-700.woff2)}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1218);--ink:light-dark(#14202b,#e9eef2);--orb:light-dark(#a3125f,#ff7dba);--on:light-dark(#fff,#2a0418);--area:light-dark(#f7dfeb,#36142a);--lin:light-dark(#8b98a3,#5f6f7c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#0b100c;--ink:#e6f2e8;--orb:#4dfa5e;--on:#03230a;--area:#103a19;--lin:#4f6a55}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 B612,Verdana,sans-serif;overflow-x:clip}
 main{max-width:1040px;margin:auto;padding:20px 16px 40px;display:grid;gap:20px 48px}
@@ -36,14 +35,28 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 #voo{grid-column:1/-1;display:grid;gap:12px}.linha{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
 #voo input[type=range]{padding:0;border:0;accent-color:var(--orb);height:44px;min-height:44px}select{font:inherit;width:100%;min-height:48px;background:var(--bg);color:var(--ink);border:1px solid var(--lin);border-radius:4px;padding:8px}
 #ativa{margin-top:14px}summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:700}
-@media(min-width:820px){#quadro{height:56vh}#voo{grid-template-columns:1.4fr 1fr 1fr 1fr;align-items:end}}
+#bVoo{display:none}#voo .linha{grid-template-columns:1fr 1fr}
+.sobre{position:absolute;z-index:1;display:flex;align-items:center;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#quadro .sobre button,#quadro>button{min-width:44px;min-height:44px;padding:4px 10px;background:rgba(5,14,7,.68);color:var(--orb);border:1px solid var(--orb);border-radius:6px;font-weight:700;font-size:20px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.sobre span{font-weight:700;font-size:12px;line-height:1.25;text-align:center;color:var(--orb);text-shadow:0 0 4px #000,0 0 4px #000}.sobre b{display:block;font-size:15px}
+.col{flex-direction:column;bottom:calc(40px + env(safe-area-inset-bottom))}#cZoom{right:calc(8px + env(safe-area-inset-right))}#cAlt{left:calc(8px + env(safe-area-inset-left))}
+#cProa{left:50%;transform:translateX(-50%);bottom:calc(40px + env(safe-area-inset-bottom))}#cProa span{min-width:92px}
+#quadro>#bCheia{position:absolute;z-index:1;right:calc(8px + env(safe-area-inset-right));top:calc(34px + env(safe-area-inset-top));font-size:14px}
+#quadro>#bVoo2{position:absolute;z-index:1;left:calc(8px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top));font-size:14px}
+#quadro #hud{top:calc(8px + env(safe-area-inset-top))}
+#quadro{height:min(62vh,125vw)}#quadro.cheio{position:fixed;inset:0;z-index:20;height:auto}
+#creditos{bottom:calc(4px + env(safe-area-inset-bottom))}
+@media(min-width:820px){#quadro{height:64vh}#voo{grid-template-columns:1fr 1fr;align-items:end}}
 </style>
-<div id="quadro" hidden><div id="tres"></div><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div></div>
+<div id="quadro" hidden><div id="tres"></div><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div>
+ <button id="bVoo2">Voar</button><button id="bCheia">Tela cheia</button>
+ <div class="sobre col" id="cAlt"><button data-a="1" aria-label="Subir">+</button><span>Altura<b id="vAlt"></b></span><button data-a="-1" aria-label="Descer">−</button></div>
+ <div class="sobre col" id="cZoom"><button data-z="1" aria-label="Aproximar">+</button><span>Zoom<b id="vZoom"></b></span><button data-z="-1" aria-label="Afastar">−</button></div>
+ <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 10 graus">◀</button><span>Proa p/ centro<b id="vProa"></b></span><button data-p="1" aria-label="Mais 10 graus">▶</button></div>
+</div>
 <section id="voo" aria-label="Controles do voo" hidden>
  <div class="linha"><button id="bVoo" class="abrir">Voar</button><button id="bCentro">Centro</button><select id="ritmo" aria-label="Ritmo do voo"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
- <label for="rZoom">Zoom<input type="range" id="rZoom" min="0" max="100" value="0"></label>
  <label for="rDist">Distância <output id="oDist"></output><input type="range" id="rDist" min="0.5" max="10" step="0.1"></label>
- <label for="rAlt">Altitude <output id="oAlt"></output><input type="range" id="rAlt" min="500" max="25000" step="100"></label>
 </section>
 <style>
 #mapa{display:block;width:100%;max-width:420px;margin:auto;touch-action:manipulation}
@@ -73,13 +86,14 @@ input{width:100%;background:none;color:var(--ink);border:1px solid var(--lin);pa
 .dois{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin-top:14px;align-items:end}
 #erro,#erroP{color:var(--orb);font-weight:700;margin:10px 0 0}#erroP{margin:0 0 12px}#erro:empty,#erroP:empty{display:none}
 dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;padding:7px 0;border-bottom:1px solid var(--lin)}dd{font-weight:700;text-align:right}
-.nota{font-size:14px;margin:16px 0 0}
+.nota{font-size:14px;margin:16px 0 0}.fmt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
 </style>
 <section aria-label="Parâmetros">
- <label for="centro">Centro <small>graus decimais ou S23 31.65 W046 40.72</small><input id="centro" autocomplete="off"></label>
+ <div class="fmt" role="group" aria-label="Tipo de coordenada"><button data-f="gms">GMS</button><button data-f="gmc">GMC</button><button data-f="mgrs">MGRS</button><button data-f="dec">Decimal</button></div>
+ <label for="centro">Centro <small id="exemplo"></small><input id="centro" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
  <div class="dois">
   <label for="dist">Distância <small>em NM</small><input id="dist" inputmode="decimal"></label>
-  <label for="elev">Elevação do centro <small>em pés</small><input id="elev" inputmode="numeric"></label>
+  <label for="elev">Altura do terreno no centro <small>em pés</small><input id="elev" inputmode="numeric"></label>
   <label for="alt">Altitude <small>em pés</small><input id="alt" inputmode="numeric"></label>
   <label for="vel">Velocidade <small>em nós</small><input id="vel" inputmode="numeric"></label>
   <button id="msl">Nível do mar</button><button id="agl">Acima do centro</button>
@@ -87,7 +101,7 @@ dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;pa
  </div>
  <p id="erro" role="alert"></p>
  <dl id="conta"></dl>
- <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas verdadeiras, sem vento. A elevação do centro aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com elevação aproximada.</p>
+ <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas verdadeiras, sem vento. A altura do terreno (elevação) aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com altura aproximada.</p>
 <details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details>
 </section></main>
 <script>
@@ -95,11 +109,52 @@ dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;pa
 const $=i=>document.getElementById(i),R=Math.PI/180;
 const S=['Norte','Nordeste','Leste','Sudeste','Sul','Sudoeste','Oeste','Noroeste'],A=['N','NE','L','SE','S','SO','O','NO'];
 const campos=['centro','dist','elev','alt','vel'];
-const ini={centro:'-23.5275, -46.6786',dist:'2',elev:'2390',alt:'5000',vel:'200',ref:'msl',curva:-1,b:0};
-let e={...ini},digitando=false,cena,mapa,carrega,voando=false,gira=0,sobe=0,fov=60;
+const ini={centro:'-23.5275, -46.6786',dist:'2',elev:'2390',alt:'5000',vel:'200',ref:'msl',curva:-1,b:0,fmt:'dec'};
+let zoom=0,e={...ini},digitando=false,cena,mapa,carrega,voando=false,gira=0,sobe=0,fov=60;
 const num=t=>{t=String(t).trim().replace(',','.');return /^-?\d+(\.\d+)?$/.test(t)?+t:NaN};
+// UTM (WGS84, série de Krüger) e MGRS
+const Wa=6378137,f=1/298.257223563,nn=f/(2-f),Au=Wa/(1+nn)*(1+nn*nn/4+nn**4/64),k0=.9996,ec=Math.sqrt(f*(2-f));
+const al=[nn/2-2*nn*nn/3+5*nn**3/16,13*nn*nn/48-3*nn**3/5,61*nn**3/240],be=[nn/2-2*nn*nn/3+37*nn**3/96,nn*nn/48+nn**3/15,17*nn**3/480],de=[2*nn-2*nn*nn/3-2*nn**3,7*nn*nn/3-8*nn**3/5,56*nn**3/15];
+function utm(la,lo,z){
+ const t=Math.sinh(Math.atanh(Math.sin(la*R))-ec*Math.atanh(ec*Math.sin(la*R))),d=(lo-(z*6-183))*R,x=Math.atan2(t,Math.cos(d)),y=Math.atanh(Math.sin(d)/Math.hypot(1,t));
+ let X=x,Y=y;al.forEach((a,i)=>{const j=2*(i+1);X+=a*Math.sin(j*x)*Math.cosh(j*y);Y+=a*Math.cos(j*x)*Math.sinh(j*y)});
+ return[500000+k0*Au*Y,k0*Au*X+(la<0?1e7:0)];
+}
+function geo(E,N,z,sul){
+ const x=(N-(sul?1e7:0))/(k0*Au),y=(E-500000)/(k0*Au);
+ let X=x,Y=y;be.forEach((b,i)=>{const j=2*(i+1);X-=b*Math.sin(j*x)*Math.cosh(j*y);Y-=b*Math.cos(j*x)*Math.sinh(j*y)});
+ const c=Math.asin(Math.sin(X)/Math.cosh(Y));let la=c;de.forEach((d,i)=>la+=d*Math.sin(2*(i+1)*c));
+ return[la/R,z*6-183+Math.atan2(Math.sinh(Y),Math.cos(X))/R];
+}
+const FX='CDEFGHJKLMNPQRSTUVWX',COL=['STUVWXYZ','ABCDEFGH','JKLMNPQR'],LIN='ABCDEFGHJKLMNPQRSTUV';
+function paraMgrs(la,lo){
+ if(la<-80||la>84)return null;
+ const z=Math.min(60,Math.floor((lo+180)/6)+1),[E,N]=utm(la,lo,z),d=v=>String(Math.floor(v%1e5)).padStart(5,'0');
+ return`${String(z).padStart(2,'0')}${FX[Math.min(19,Math.floor((la+80)/8))]} ${COL[z%3][Math.floor(E/1e5)-1]}${LIN[(Math.floor(N/1e5)+(z%2?0:5))%20]} ${d(E)} ${d(N)}`;
+}
+function deMgrs(t){
+ const m=t.replace(/\s+/g,'').match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d*)$/);
+ if(!m)return;
+ const z=+m[1],q=m[5].length/2,fx=FX.indexOf(m[2]),col=COL[z%3].indexOf(m[3]),lin=LIN.indexOf(m[4]);
+ if(z<1||z>60||col<0||q<1||q>5||q%1)return null;
+ const u=10**(5-q),E=(col+1)*1e5+(+m[5].slice(0,q)+.5)*u,min=fx*8-80,sul=min<0;
+ let N=((lin-(z%2?0:5)+20)%20)*1e5+(+m[5].slice(q)+.5)*u;
+ const piso=Math.floor(utm(min,z*6-183,z)[1]/1e5)*1e5;while(N<piso)N+=2e6;
+ const[la,lo]=geo(E,N,z,sul);
+ return la>=min-1&&la<=min+(fx===19?12:8)+1?ok(la,lo):null;
+}
+function escreve([la,lo],f){
+ if(f==='mgrs'){const m=paraMgrs(la,lo);if(m)return m}
+ if(f==='gms'||f==='gmc'){
+  const um=(v,h,n)=>{const q=f==='gms'?36000:60000;let t=Math.round(Math.abs(v)*q);const g=Math.floor(t/q);t-=g*q;
+   return h+String(g).padStart(n,'0')+' '+(f==='gms'?String(Math.floor(t/600)).padStart(2,'0')+' '+((t%600)/10).toFixed(1).padStart(4,'0'):(t/1000).toFixed(3).padStart(6,'0'))};
+  return um(la,la<0?'S':'N',2)+' '+um(lo,lo<0?'W':'E',3);
+ }
+ return la.toFixed(5)+', '+lo.toFixed(5);
+}
 function coord(t){
  t=t.toUpperCase().trim();
+ const g=deMgrs(t);if(g!==undefined)return g;
  const h=t.match(/[NSLEWO]/g);
  if(h){
   if(h.length!==2||!/[NS]/.test(h[0])||!/[LEWO]/.test(h[1]))return null;
@@ -118,7 +173,7 @@ function calc(){
  const c=coord(e.centro),d=num(e.dist),el=num(e.elev),al=num(e.alt),v=num(e.vel);
  if(!c)return{erro:'Não entendi a coordenada do centro.'};
  if(!(d>=.1&&d<=30))return{erro:'Use uma distância entre 0,1 e 30 NM.'};
- if(!(el>=-1500&&el<=20000))return{erro:'Confira a elevação do centro.'};
+ if(!(el>=-1500&&el<=20000))return{erro:'Confira a altura do terreno no centro.'};
  if(!(v>=30&&v<=600))return{erro:'Use uma velocidade entre 30 e 600 nós.'};
  const h=e.ref==='msl'?al-el:al;
  if(!(h>=100&&h<=60000))return{erro:'A aeronave precisa ficar pelo menos 100 pés acima do centro.'};
@@ -145,9 +200,11 @@ function pinta(){
   for(const[k,v]of[['Altura sobre o centro',br(r.h)+' ft'],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/1852,2)+' NM'],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°']]){
    const a=document.createElement('dt'),d=document.createElement('dd');a.textContent=k;d.textContent=v;$('conta').append(a,d)}
  }
+ for(const b of document.querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',b.dataset.f===e.fmt);
+ $('exemplo').textContent='ex.: '+escreve([-23.5275,-46.6786],e.fmt);
  for(const[i,v]of[['msl',e.ref==='msl'],['agl',e.ref==='agl'],['esq',e.curva<0],['dir',e.curva>0]])$(i).setAttribute('aria-pressed',v);
  for(const[i,v]of[['proa',proa],['proaC',b+180]])if(document.activeElement!==$(i)||!digitando)$(i).value=tres(v).slice(0,3);
- if(cena){$('rDist').value=e.dist.replace(',','.');$('rAlt').value=e.alt;$('oDist').textContent=e.dist+' NM';$('oAlt').textContent=br(num(e.alt)||0)+' ft'}
+ if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' NM';$('vAlt').textContent=br(num(e.alt)||0)+' ft'}
  try{localStorage.orbita=JSON.stringify(e)}catch{}
 }
 const muda=o=>{Object.assign(e,o);$('erroP').textContent='';pinta();if(cena)camera()};
@@ -163,6 +220,7 @@ for(const[i,f]of[['proa',v=>v-90*e.curva],['proaC',v=>v-180]]){
  $(i).addEventListener('blur',()=>{$('erroP').textContent='';pinta()});
 }
 for(const c of campos)$(c).addEventListener('input',()=>muda({[c]:$(c).value}));
+for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{const c=coord(e.centro),f=b.dataset.f;if(c){const t=escreve(c,f);$('centro').value=t;muda({fmt:f,centro:t})}else muda({fmt:f})};
 $('msl').onclick=()=>muda({ref:'msl'});$('agl').onclick=()=>muda({ref:'agl'});
 $('esq').onclick=()=>muda({curva:-1});$('dir').onclick=()=>muda({curva:1});
 const anda=k=>muda({b:mod(Math.round(e.b/45)*45+k*e.curva*45)});
@@ -186,10 +244,12 @@ function camera(){
  sobe=Math.max(-89-(r.tilt-90),Math.min(20-(r.tilt-90),sobe));
  if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
  if(sobe)c.lookUp(sobe*R);
- $('hud').textContent=`${S[Math.round(e.b/45)%8]}   Proa ${tres(r.proa)}   Centro ${tres(r.proaC)}`;
+ $('vProa').textContent=tres(r.proaC);$('vZoom').textContent=br(60/fov,1)+'×';
+ $('hud').textContent=`${S[Math.round(e.b/45)%8]}   Proa ${tres(r.proa)}`;
  cena.scene.requestRender();
 }
-function para(){voando=false;$('bVoo').textContent='Voar';pinta()}
+const rotulo=t=>$('bVoo').textContent=$('bVoo2').textContent=t;
+function para(){voando=false;rotulo('Voar');pinta()}
 let ult=0,pint=0;
 function passo(t){
  if(!voando)return;
@@ -204,13 +264,30 @@ function passo(t){
   $('proa').value=tres(r.proa).slice(0,3);$('proaC').value=tres(r.proaC).slice(0,3)}
  requestAnimationFrame(passo);
 }
-$('bVoo').onclick=()=>{if(voando)return para();voando=true;$('bVoo').textContent='Parar';ult=performance.now();requestAnimationFrame(passo)};
+$('bVoo').onclick=()=>{if(voando)return para();voando=true;rotulo('Parar');ult=performance.now();requestAnimationFrame(passo)};
+$('bVoo2').onclick=()=>$('bVoo').click();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&voando)para()});
 for(const i of['proa','proaC'])$(i).addEventListener('focus',()=>{if(voando)para()});
 $('bCentro').onclick=()=>{gira=sobe=0;camera()};
-$('rZoom').oninput=()=>{fov=60*Math.pow(1/15,$('rZoom').value/100);camera()};
 $('rDist').oninput=()=>{const v=$('rDist').value.replace('.',',');$('dist').value=v;muda({dist:v})};
-$('rAlt').oninput=()=>{$('alt').value=$('rAlt').value;muda({alt:$('rAlt').value})};
+function toque(d){
+ if(d.z){zoom=Math.max(0,Math.min(100,zoom+d.z*10));fov=60*Math.pow(1/15,zoom/100);camera()}
+ else if(d.a){const min=(e.ref==='msl'?Math.ceil((num(e.elev)+100)/100)*100:100),v=String(Math.max(min,Math.min(25000,Math.round((num(e.alt)||0)/500+ +d.a)*500)));$('alt').value=v;muda({alt:v})}
+ else if(d.p){if(voando)para();muda({b:mod(Math.round((e.b+180)/10)*10+d.p*10-180)})}
+}
+let rep=0,rep2=0;const solta=()=>{clearTimeout(rep);clearInterval(rep2)};
+for(const b of document.querySelectorAll('.sobre button')){
+ b.addEventListener('pointerdown',v=>{v.preventDefault();solta();toque(b.dataset);rep=setTimeout(()=>rep2=setInterval(()=>toque(b.dataset),160),450)});
+ for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,solta);
+ b.addEventListener('click',v=>{if(!v.detail)toque(b.dataset)});
+ b.addEventListener('contextmenu',v=>v.preventDefault());
+}
+function cheia(sim){
+ $('quadro').classList.toggle('cheio',sim);document.body.style.overflow=sim?'hidden':'';$('bCheia').textContent=sim?'Sair':'Tela cheia';
+ if(cena){cena.resize();camera()}
+}
+$('bCheia').onclick=()=>cheia(!$('quadro').classList.contains('cheio'));
+document.addEventListener('keydown',v=>{if(v.key==='Escape')cheia(false)});
 let dedo=null;const T=$('tres');
 T.addEventListener('pointerdown',v=>{if(!cena)return;dedo=[v.clientX,v.clientY];T.setPointerCapture(v.pointerId)});
 T.addEventListener('pointermove',v=>{if(!dedo)return;const q=fov/T.clientWidth;gira=((gira-(v.clientX-dedo[0])*q+540)%360)-180;sobe+=(v.clientY-dedo[1])*q;dedo=[v.clientX,v.clientY];camera()});
@@ -242,6 +319,6 @@ $('bInst').onclick=async()=>{if(!pede)return;pede.prompt();await pede.userChoice
 $('bFecha').onclick=()=>{$('instalar').hidden=true;dispensou=true;try{localStorage.semInstalar=1}catch{}};
 addEventListener('appinstalled',()=>$('instalar').hidden=true);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.orbita={coord,calc};
+window.orbita={coord,calc,escreve};
 }
 </script></body></html>
