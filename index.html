@@ -21,8 +21,8 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 @media(min-width:820px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}h1{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><script src="chave.js"></script></head><body><main>
-<div id="quadro"><div id="tres"></div><button class="abrir" id="bLiga" hidden>Abrir a vista 3D</button><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div>
- <button id="bVoo2">Iniciar órbita</button><button id="bCheia">Tela cheia</button><button id="bHud" aria-pressed="false">Ocultar</button>
+<div id="quadro"><div id="tres"></div><button class="abrir" id="bLiga" hidden>Abrir a vista 3D</button><svg id="rosa" viewBox="0 0 100 100" role="slider" aria-label="Rosa dos ventos: gire para girar a vista, toque para o norte"><circle cx="50" cy="50" r="47"/><g id="rg"><path d="M50 4v5" transform="rotate(30 50 50)"/><path d="M50 4v5" transform="rotate(60 50 50)"/><path d="M50 4v5" transform="rotate(120 50 50)"/><path d="M50 4v5" transform="rotate(150 50 50)"/><path d="M50 4v5" transform="rotate(210 50 50)"/><path d="M50 4v5" transform="rotate(240 50 50)"/><path d="M50 4v5" transform="rotate(300 50 50)"/><path d="M50 4v5" transform="rotate(330 50 50)"/><text x="50" y="17" transform="rotate(0 50 50)" class="n">N</text><text x="50" y="17" transform="rotate(90 50 50)">L</text><text x="50" y="17" transform="rotate(180 50 50)">S</text><text x="50" y="17" transform="rotate(270 50 50)">O</text><line id="rEixo" x1="50" y1="50" x2="50" y2="24"/></g><path class="mira" d="M50 1l6 9H44z"/><text id="rv" x="50" y="51"></text></svg><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div>
+ <button id="bLado"></button><button id="bVoo2">Iniciar órbita</button><button id="bCheia">Tela cheia</button><button id="bHud" aria-pressed="false">Ocultar</button>
  <button id="bLinha" aria-pressed="true">Linha</button>
  <div class="lado" id="cAlt"><span>Altura<b id="vAlt"></b></span><button class="mais" data-a="100" aria-label="Subir 100 pés"></button><input type="range" class="vert" id="rH" min="100" max="15000" step="100" aria-label="Altura sobre o ponto, em pés"><button class="menos" data-a="-100" aria-label="Descer 100 pés"></button></div>
  <div class="lado" id="cDist"><span>Distância<b id="vDist"></b></span><button class="mais" data-d="1" aria-label="Mais 0,1 milha"></button><input type="range" class="vert" id="rD" min="0.1" max="10" step="0.1" aria-label="Distância em milhas náuticas"><button class="menos" data-d="-1" aria-label="Menos 0,1 milha"></button></div>
@@ -57,7 +57,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 #cProa input{display:block;width:100%;height:28px;min-height:28px;margin:0;padding:0;border:0;accent-color:var(--orb);touch-action:none}
 #cVista{left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));white-space:nowrap}#quadro #cVista button{font-size:13px;padding:4px 8px}
 #quadro>#bLinha{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(34px + env(safe-area-inset-top));font-size:14px}
-#quadro>#bLado{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(138px + env(safe-area-inset-top));font-size:13px;white-space:nowrap}
+#quadro>#bLado{position:absolute;z-index:2;right:calc(142px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));min-height:48px;padding:4px 10px;font-size:14px;white-space:nowrap}#quadro:not(.ativo)>#bLado{display:none}
 #quadro>#bLinha[aria-pressed=true]{background:var(--orb);color:var(--on)}
 @media(orientation:landscape) and (max-height:500px){.lado{bottom:calc(40px + env(safe-area-inset-bottom))}#cProa{left:calc(84px + env(safe-area-inset-left));right:calc(84px + env(safe-area-inset-right))}}
 #quadro>#bCheia{position:absolute;z-index:1;right:calc(8px + env(safe-area-inset-right));top:calc(34px + env(safe-area-inset-top));font-size:14px}
@@ -67,7 +67,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 #creditos{bottom:calc(4px + env(safe-area-inset-bottom))}
 @media(min-width:820px){#quadro{height:64vh}#voo{grid-template-columns:1fr 1fr;align-items:end}}
 </style>
-<div id="principais" hidden><button id="bLado"></button></div>
+<div id="principais" hidden></div>
 <section id="voo" aria-label="Controles do voo" hidden>
  <div class="linha"><button id="bVoo" class="abrir">Órbita</button><button id="bCentro">Centro</button><select id="ritmo" aria-label="Ritmo do voo"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
  <label for="rDist">Distância <output id="oDist"></output><input type="range" id="rDist" min="0.5" max="10" step="0.1"></label>
@@ -152,6 +152,17 @@ h1{font-size:22px;margin:0 0 10px}
 #quadro.cheio>#cProa{left:calc(var(--me) + 76px);right:calc(var(--md) + 160px)}
 #quadro.cheio>#bHud{left:calc(var(--me) + 60px)}#quadro.cheio>#bCheia{right:var(--md)}#quadro.cheio>#bVoo2{right:var(--md)}
 }
+#rosa{position:absolute;z-index:1;width:92px;height:92px;left:8px;top:calc(32px + env(safe-area-inset-top));touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#quadro:not(.ativo)>#rosa,#quadro.limpo>#rosa{display:none}
+#rosa circle{fill:rgba(5,14,7,.68);stroke:var(--orb);stroke-width:2}#rosa path{stroke:var(--orb);stroke-width:2}#rosa .mira{fill:var(--orb);stroke:none}
+#rosa text{font:700 14px B612,Verdana,sans-serif;fill:var(--orb);text-anchor:middle;dominant-baseline:central}#rosa .n{fill:#ff6b6b;font-size:17px}#rEixo{stroke:#ff6b6b;stroke-width:4;stroke-linecap:round}
+#rosa #rv{fill:#fff;font-size:13px;paint-order:stroke;stroke:#000;stroke-width:3px}
+#quadro.cheio>#cProa{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(300px,66vw)}
+@media(orientation:landscape) and (max-height:500px){#quadro>#rosa{left:var(--me)}#quadro.cheio>#rosa{left:auto;right:calc(var(--md) + 68px);top:calc(34px + env(safe-area-inset-top))}}
+@media(orientation:portrait){#quadro.cheio>#rosa{top:calc(186px + env(safe-area-inset-top))}}
+#quadro.cheio>#bLado{bottom:calc(36px + env(safe-area-inset-bottom))}
+@media(orientation:portrait){#quadro.cheio>#bLado{bottom:calc(96px + env(safe-area-inset-bottom))}}
+@media(orientation:landscape) and (max-height:500px){#quadro>#bLado{right:calc(var(--md) + 134px)}#quadro:not(.cheio)>#bLado{right:142px}#quadro.cheio>#cProa{left:calc(var(--me) + 76px)!important;transform:none;width:min(270px,34vw)}}
 </style>
 <div id="escolha" hidden><div id="lmapa"></div>
  <div class="barra"><button type="button" id="bCamada">Ruas</button><p id="pEscolha">Aproxime e toque no ponto.</p><button type="button" id="bFecha">Cancelar</button><button type="button" id="bUsa" disabled>Usar este ponto</button></div></div>
@@ -196,7 +207,7 @@ h1{font-size:22px;margin:0 0 10px}
 .barra{display:flex;gap:8px;align-items:center;padding:8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
 .barra p{flex:1;margin:0;font-size:13px;line-height:1.3}.barra button{min-height:40px;padding:4px 10px;font-size:14px}#bUsa{background:var(--orb);color:var(--on);border:0;font-weight:700}#bUsa:disabled{opacity:.4}
 .topo{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}.topo h1{margin:0}#bVolta,#bNova{min-height:40px;padding:4px 8px}
-#principais #bLinha{order:-2}#principais #bLado{order:-1}
+#principais #bLinha{grid-column:1/-1}
 #mapa{cursor:grab;-webkit-user-select:none;user-select:none}
 </style>
 <script>
@@ -316,7 +327,7 @@ function pinta(){
   for(const[k,v]of[['Altura sobre o centro',br(r.h)+' ft'],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/1852,2)+' NM'],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°'],['Declinação magnética',br(Math.abs(dm()),1)+'° '+(dm()<0?'W':'E')]]){
    const a=document.createElement('dt'),d=document.createElement('dd');a.textContent=k;d.textContent=v;$('conta').append(a,d)}
  }
- $('bLado').textContent=e.curva<0?'Curva: esquerda ⇄':'Curva: direita ⇄';
+ $('bLado').textContent=e.curva<0?'⇄ Esquerda':'⇄ Direita';
  for(const b of document.querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',b.dataset.f===e.fmt);
  $('exemplo').textContent='ex.: '+escreve([-23.5275,-46.6786],e.fmt);
  for(const[i,v]of[['msl',e.ref==='msl'],['agl',e.ref==='agl'],['esq',e.curva<0],['dir',e.curva>0]])$(i).setAttribute('aria-pressed',v);
@@ -324,8 +335,8 @@ function pinta(){
  if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' NM';$('vDist').textContent=br(num(e.dist)||0,1)+' NM';$('rD').max=Math.max(10,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(15000,Math.ceil(r.h/100)*100);$('rH').value=Math.round(r.h/100)*100}$('vAlt').textContent=r.erro?'--':br(r.h)+' ft'}
  try{localStorage.orbita=JSON.stringify(e)}catch{}
 }
-let perfil=false;
-function saiPerfil(){if(perfil){perfil=false;gira=sobe=zoom=0;fov=60}}
+let perfil=false,gp=0,vista=0;
+function saiPerfil(){if(perfil){perfil=false;gp=gira=sobe=zoom=0;fov=60}}
 const muda=o=>{Object.assign(e,o);if('b'in o){e.sel=o.b;saiPerfil()}$('erroP').textContent='';pinta();if(cena)camera()};
 function comeca(d){
  let g={};try{g=JSON.parse(localStorage.orbita||'{}')}catch{}
@@ -378,7 +389,7 @@ function camera(){
  if(perfil){
   const a=num(e.dist)*1852/6371000,la=r.c[0]*R,b=e.sel*R,la2=Math.asin(Math.sin(la)*Math.cos(a)+Math.cos(la)*Math.sin(a)*Math.cos(b)),
    lo2=r.c[1]*R+Math.atan2(Math.sin(b)*Math.sin(a)*Math.cos(la),Math.cos(a)-Math.sin(la)*Math.sin(la2));
-  alvo=[lo2/R,la2/R,r.alvo[2]];proaCam=mod(e.sel+180-90*e.curva);
+  alvo=[lo2/R,la2/R,r.alvo[2]];proaCam=mod(e.sel+180-90*e.curva+gp);
  }
  c.lookAt(Cesium.Cartesian3.fromDegrees(...alvo),new Cesium.HeadingPitchRange(proaCam*R,(r.tilt-90)*R,r.range));
  c.lookAtTransform(Cesium.Matrix4.IDENTITY);
@@ -386,8 +397,20 @@ function camera(){
  if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
  if(sobe)c.lookUp(sobe*R);
  $('vProa').textContent=tres(mag(e.sel+180))+'M';$('rProa').value=Math.round(mod(mag(e.sel+180)))%360;linha(r);linhaAr(r);if(r.c.join()!==manual)terreno(r.c);$('vZoom').textContent=br(60/fov,1)+'×';
- $('hud').textContent=perfil?`Perfil, 90° com o eixo   Olhando ${tres(mag(proaCam))}M`:`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
+ $('hud').textContent=perfil?`Perfil${gp?'':', 90° com o eixo'}   Olhando ${tres(mag(proaCam))}M`:`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
+ vista=mod(mag(proaCam)+gira);
+ $('rg').setAttribute('transform',`rotate(${-vista} 50 50)`);$('rEixo').setAttribute('transform',`rotate(${mag(e.sel+180)} 50 50)`);$('rv').textContent=tres(vista);
  cena.scene.requestRender();
+}
+// rosa dos ventos: girar roda a vista em volta do ponto olhado; um toque volta para o norte
+{
+ const rosa=$('rosa'),ang=v=>{const q=rosa.getBoundingClientRect();return Math.atan2(v.clientX-q.left-q.width/2,q.top+q.height/2-v.clientY)/R};
+ let pega=null;
+ const vira=h=>{if(perfil){gira=0;gp=mod(h+dm()-(e.sel+180-90*e.curva));camera()}else mover(h+180+dm())};
+ rosa.addEventListener('pointerdown',v=>{if(!cena)return;if(voando)para();rosa.setPointerCapture(v.pointerId);pega={a:ang(v),h:vista,girou:false}});
+ rosa.addEventListener('pointermove',v=>{if(!pega)return;const d=((ang(v)-pega.a+540)%360)-180;if(!pega.girou&&Math.abs(d)<4)return;pega.girou=true;vira(mod(pega.h-d))});
+ rosa.addEventListener('pointerup',()=>{if(pega&&!pega.girou)vira(0);pega=null});
+ rosa.addEventListener('pointercancel',()=>pega=null);
 }
 const rotulo=t=>$('bVoo').textContent=$('bVoo2').textContent=t;
 setInterval(()=>{if(cena&&linhaPrim&&!linhaPrim.ready)cena.scene.requestRender()},100);
@@ -436,7 +459,7 @@ function aponta(){
 }
 $('bPerfil').onclick=()=>{
  if(!cena)return;if(voando)para();
- perfil=true;e.b=mod(e.sel-90*e.curva);pinta();aponta();
+ perfil=true;gp=0;e.b=mod(e.sel-90*e.curva);pinta();aponta();
 };
 // linha no chão: do ponto da órbita na proa escolhida até o centro
 let lido='',espera=0,manual='';
@@ -508,7 +531,7 @@ for(const b of document.querySelectorAll('.sobre button,.lado button')){
  b.addEventListener('click',v=>{if(!v.detail)toque(b.dataset)});
  b.addEventListener('contextmenu',v=>v.preventDefault());
 }
-const soltos=['bLinha','bLado','cProa','cAlt','cDist','cZoom','cVista'];
+const soltos=['bLinha','cProa','cAlt','cDist','cZoom','cVista'];
 function arruma(){const d=$('quadro').classList.contains('cheio')?$('quadro'):$('principais');for(const i of soltos)d.append($(i))}
 arruma();
 function cheia(sim){
