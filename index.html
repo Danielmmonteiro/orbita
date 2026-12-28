@@ -28,7 +28,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
  <div class="lado" id="cDist"><span>Distância<b id="vDist"></b></span><button class="mais" data-d="1" aria-label="Mais 0,1 milha"></button><input type="range" class="vert" id="rD" min="0.1" max="10" step="0.1" aria-label="Distância em milhas náuticas"><button class="menos" data-d="-1" aria-label="Menos 0,1 milha"></button></div>
  <div class="sobre" id="cZoom"><button data-z="-1" aria-label="Afastar">−</button><span>Zoom<b id="vZoom"></b></span><button data-z="1" aria-label="Aproximar">+</button></div>
  <div class="sobre" id="cVista"><button id="bOlha">Olhar centro</button><button id="bSel">Eixo</button><button id="bPerfil">Perfil</button></div>
- <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 1 grau">◀&#xFE0E;</button><label for="rProa"><span>Proa p/ centro <b id="vProa"></b></span><input type="range" id="rProa" min="0" max="359" step="1"></label><button data-p="1" aria-label="Mais 1 grau">▶&#xFE0E;</button></div>
+ <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 1 grau">◀&#xFE0E;</button><label for="rProa"><span>Eixo <b id="vProa"></b></span><input type="range" id="rProa" min="0" max="359" step="1"></label><button data-p="1" aria-label="Mais 1 grau">▶&#xFE0E;</button></div>
 </div>
 <div id="painel"><div class="topo"><h1>Órbita</h1><span><button id="bVolta">Editar</button> <button id="bNova">Nova órbita</button></span></div>
 <style>
@@ -57,6 +57,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 #cProa input{display:block;width:100%;height:28px;min-height:28px;margin:0;padding:0;border:0;accent-color:var(--orb);touch-action:none}
 #cVista{left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));white-space:nowrap}#quadro #cVista button{font-size:13px;padding:4px 8px}
 #quadro>#bLinha{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(34px + env(safe-area-inset-top));font-size:14px}
+#quadro>#bLado{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(138px + env(safe-area-inset-top));font-size:13px;white-space:nowrap}
 #quadro>#bLinha[aria-pressed=true]{background:var(--orb);color:var(--on)}
 @media(orientation:landscape) and (max-height:500px){.lado{bottom:calc(40px + env(safe-area-inset-bottom))}#cProa{left:calc(84px + env(safe-area-inset-left));right:calc(84px + env(safe-area-inset-right))}}
 #quadro>#bCheia{position:absolute;z-index:1;right:calc(8px + env(safe-area-inset-right));top:calc(34px + env(safe-area-inset-top));font-size:14px}
@@ -138,7 +139,7 @@ h1{font-size:22px;margin:0 0 10px}
 #quadro>#bHud{position:absolute;z-index:1;right:calc(8px + env(safe-area-inset-right));top:calc(86px + env(safe-area-inset-top));font-size:14px}
 #quadro:not(.ativo)>#bHud{display:none}
 #quadro.cheio>#bHud{right:auto;left:calc(68px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top))}
-#quadro.limpo>.sobre,#quadro.limpo>.lado,#quadro.limpo>#hud,#quadro.limpo>#bLinha{display:none}
+#quadro.limpo>.sobre,#quadro.limpo>.lado,#quadro.limpo>#hud,#quadro.limpo>#bLinha,#quadro.limpo>#bLado{display:none}
 #quadro.limpo>#bCheia,#quadro.limpo>#bHud{opacity:.55}
 @media(orientation:portrait) and (max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:55% 45%}#painel{grid-column:1;grid-row:2}
 #quadro.cheio>#bVoo2{bottom:calc(96px + env(safe-area-inset-bottom))}#quadro.cheio>#cDist{bottom:calc(150px + env(safe-area-inset-bottom))}#quadro.cheio>#cAlt{bottom:calc(150px + env(safe-area-inset-bottom))}#quadro.cheio>#cVista{bottom:calc(150px + env(safe-area-inset-bottom))}}
@@ -486,7 +487,7 @@ for(const b of document.querySelectorAll('.sobre button,.lado button')){
  b.addEventListener('click',v=>{if(!v.detail)toque(b.dataset)});
  b.addEventListener('contextmenu',v=>v.preventDefault());
 }
-const soltos=['bLinha','cProa','cAlt','cDist','cZoom','cVista'];
+const soltos=['bLinha','bLado','cProa','cAlt','cDist','cZoom','cVista'];
 function arruma(){const d=$('quadro').classList.contains('cheio')?$('quadro'):$('principais');for(const i of soltos)d.append($(i))}
 arruma();
 function cheia(sim){
