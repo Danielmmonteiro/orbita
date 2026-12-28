@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Órbita</title>
+<meta name="description" content="Escolha a coordenada, a distância, a altitude e a proa, e abra o Google Earth na posição da aeronave.">
+<meta property="og:title" content="Órbita no Google Earth"><meta property="og:type" content="website">
+<meta property="og:description" content="Escolha a coordenada, a distância, a altitude e a proa, e abra o Google Earth na posição da aeronave.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#a3125f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Órbita">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:B612;font-weight:400;font-display:swap;src:url(b612-400.woff2)}
+@font-face{font-family:B612;font-weight:700;font-display:swap;src:url(b612-700.woff2)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1218);--ink:light-dark(#14202b,#e9eef2);--orb:light-dark(#a3125f,#ff7dba);--on:light-dark(#fff,#2a0418);--area:light-dark(#f7dfeb,#36142a);--lin:light-dark(#8b98a3,#5f6f7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 B612,Verdana,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:auto;padding:20px 16px 40px;display:grid;gap:20px 48px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1;margin:0}
+button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
+:focus-visible{outline:3px solid var(--orb);outline-offset:2px}
+@media(min-width:820px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}h1{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script src="chave.js"></script></head><body><main>
+<h1>Órbita</h1>
+<style>
+#instalar{grid-column:1/-1;background:var(--area);padding:14px 16px;border-radius:4px}#instalar[hidden],#bInst[hidden]{display:none}#instalar p{margin:0 0 10px}#instalar div{display:flex;gap:8px;flex-wrap:wrap}#instalar button{padding:8px 16px}
+</style>
+<aside id="instalar" hidden><p id="comoInst"></p><div><button id="bInst" hidden>Instalar</button><button id="bFecha">Agora não</button></div></aside>
+<style>
+#quadro{grid-column:1/-1;position:sticky;top:0;z-index:2;height:min(46vh,75vw);background:#0d1218;color:#fff;overflow:hidden}#quadro[hidden],#voo[hidden],#ativa[hidden]{display:none}
+#tres,#tres canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;inset:8px 10px auto;margin:0;font-weight:700;font-size:14px;text-shadow:0 0 4px #000;pointer-events:none}
+#estado{position:absolute;inset:auto 0 45%;margin:0;padding:0 16px;text-align:center;font-weight:700;text-shadow:0 0 4px #000;pointer-events:none}
+#creditos{position:absolute;left:6px;right:6px;bottom:4px;font-size:11px;line-height:1.3;text-shadow:0 0 3px #000}#creditos a{color:#fff}
+#voo{grid-column:1/-1;display:grid;gap:12px}.linha{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+#voo input[type=range]{padding:0;border:0;accent-color:var(--orb);height:44px;min-height:44px}select{font:inherit;width:100%;min-height:48px;background:var(--bg);color:var(--ink);border:1px solid var(--lin);border-radius:4px;padding:8px}
+#ativa{margin-top:14px}summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:700}
+@media(min-width:820px){#quadro{height:56vh}#voo{grid-template-columns:1.4fr 1fr 1fr 1fr;align-items:end}}
+</style>
+<div id="quadro" hidden><div id="tres"></div><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div></div>
+<section id="voo" aria-label="Controles do voo" hidden>
+ <div class="linha"><button id="bVoo" class="abrir">Voar</button><button id="bCentro">Centro</button><select id="ritmo" aria-label="Ritmo do voo"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
+ <label for="rZoom">Zoom<input type="range" id="rZoom" min="0" max="100" value="0"></label>
+ <label for="rDist">Distância <output id="oDist"></output><input type="range" id="rDist" min="0.5" max="10" step="0.1"></label>
+ <label for="rAlt">Altitude <output id="oAlt"></output><input type="range" id="rAlt" min="500" max="25000" step="100"></label>
+</section>
+<style>
+#mapa{display:block;width:100%;max-width:420px;margin:auto;touch-action:manipulation}
+#mapa g[role=button]{cursor:pointer}#mapa text{font:700 15px B612,Verdana,sans-serif;text-anchor:middle;dominant-baseline:central}
+.abrir{display:flex;align-items:center;justify-content:center;background:var(--orb);color:var(--on);font-weight:700;text-decoration:none;padding:12px;text-align:center}
+.abrir[hidden]{display:none}
+.proas{margin:4px 0 14px}.proas label{align-self:end}.proas input{font-weight:700;font-size:20px;text-align:center}
+.passo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#bLiga{width:100%;border:0;background:var(--orb);color:var(--on);margin-bottom:8px}#bLiga[hidden]{display:none}#bLiga:not([hidden])+.abrir,#bVoo{background:var(--ink);color:var(--bg);border:0}#bVoo{background:var(--orb);color:var(--on)}
+button{background:none;color:var(--ink);border:1px solid var(--lin);padding:8px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section aria-label="Órbita e setores">
+ <svg id="mapa" viewBox="0 0 360 360" aria-label="Órbita vista de cima, norte para cima. Toque num setor."></svg>
+ <div class="dois proas">
+  <label for="proa">Proa da aeronave <small>em graus</small><input id="proa" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+  <label for="proaC">Proa para o centro <small>em graus</small><input id="proaC" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+ </div>
+ <p id="erroP" role="alert"></p>
+ <button class="abrir" id="bLiga" hidden>Voar aqui na tela</button>
+ <a class="abrir" id="abrir" target="_blank" rel="noopener"></a>
+ <div class="passo"><button id="ant">Setor anterior</button><button id="prox">Próximo setor</button></div>
+</section>
+<style>
+label{display:block;font-weight:700;font-size:15px}label small{font-weight:400;font-size:14px}
+input{width:100%;background:none;color:var(--ink);border:1px solid var(--lin);padding:8px 10px;margin-top:4px;font-weight:400}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin-top:14px;align-items:end}
+#erro,#erroP{color:var(--orb);font-weight:700;margin:10px 0 0}#erroP{margin:0 0 12px}#erro:empty,#erroP:empty{display:none}
+dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;padding:7px 0;border-bottom:1px solid var(--lin)}dd{font-weight:700;text-align:right}
+.nota{font-size:14px;margin:16px 0 0}
+</style>
+<section aria-label="Parâmetros">
+ <label for="centro">Centro <small>graus decimais ou S23 31.65 W046 40.72</small><input id="centro" autocomplete="off"></label>
+ <div class="dois">
+  <label for="dist">Distância <small>em NM</small><input id="dist" inputmode="decimal"></label>
+  <label for="elev">Elevação do centro <small>em pés</small><input id="elev" inputmode="numeric"></label>
+  <label for="alt">Altitude <small>em pés</small><input id="alt" inputmode="numeric"></label>
+  <label for="vel">Velocidade <small>em nós</small><input id="vel" inputmode="numeric"></label>
+  <button id="msl">Nível do mar</button><button id="agl">Acima do centro</button>
+  <button id="esq">Curva à esquerda</button><button id="dir">Curva à direita</button>
+ </div>
+ <p id="erro" role="alert"></p>
+ <dl id="conta"></dl>
+ <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas verdadeiras, sem vento. A elevação do centro aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com elevação aproximada.</p>
+<details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details>
+</section></main>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.PI/180;
+const S=['Norte','Nordeste','Leste','Sudeste','Sul','Sudoeste','Oeste','Noroeste'],A=['N','NE','L','SE','S','SO','O','NO'];
+const campos=['centro','dist','elev','alt','vel'];
+const ini={centro:'-23.5275, -46.6786',dist:'2',elev:'2390',alt:'5000',vel:'200',ref:'msl',curva:-1,b:0};
+let e={...ini},digitando=false,cena,mapa,carrega,voando=false,gira=0,sobe=0,fov=60;
+const num=t=>{t=String(t).trim().replace(',','.');return /^-?\d+(\.\d+)?$/.test(t)?+t:NaN};
+function coord(t){
+ t=t.toUpperCase().trim();
+ const h=t.match(/[NSLEWO]/g);
+ if(h){
+  if(h.length!==2||!/[NS]/.test(h[0])||!/[LEWO]/.test(h[1]))return null;
+  const p=/^[NS]/.test(t)?t.split(/[LEWO]/):t.split(/[NS]/);
+  const v=p.slice(0,2).map(x=>{const n=(x.replace(/(\d),(\d)/g,'$1.$2').match(/\d+(\.\d+)?/g)||[]).map(Number);
+   return n.length&&n.length<4&&(n[1]||0)<60&&(n[2]||0)<60?n[0]+(n[1]||0)/60+(n[2]||0)/3600:NaN});
+  return ok(h[0]==='S'?-v[0]:v[0],/[WO]/.test(h[1])?-v[1]:v[1]);
+ }
+ let n=t.match(/^(-?\d+(?:\.\d+)?)[\s,;]+(-?\d+(?:\.\d+)?)$/)||t.match(/^(-?\d+,\d+)[\s,;]+(-?\d+,\d+)$/);
+ return n?ok(num(n[1]),num(n[2])):null;
+}
+const ok=(a,o)=>Math.abs(a)<=85&&Math.abs(o)<=180?[a,o]:null;
+const mod=x=>((x%360)+360)%360,tres=x=>String(Math.round(mod(x))||360).padStart(3,'0')+'°';
+const br=(x,d=0)=>x.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d});
+function calc(){
+ const c=coord(e.centro),d=num(e.dist),el=num(e.elev),al=num(e.alt),v=num(e.vel);
+ if(!c)return{erro:'Não entendi a coordenada do centro.'};
+ if(!(d>=.1&&d<=30))return{erro:'Use uma distância entre 0,1 e 30 NM.'};
+ if(!(el>=-1500&&el<=20000))return{erro:'Confira a elevação do centro.'};
+ if(!(v>=30&&v<=600))return{erro:'Use uma velocidade entre 30 e 600 nós.'};
+ const h=e.ref==='msl'?al-el:al;
+ if(!(h>=100&&h<=60000))return{erro:'A aeronave precisa ficar pelo menos 100 pés acima do centro.'};
+ const dm=d*1852,hm=h*.3048-dm*dm/12742000,range=Math.hypot(dm,hm),tilt=Math.atan2(dm,hm)/R,b=e.b,ms=v*1852/3600;
+ return{c,h,range,tilt,b,proaC:mod(b+180),proa:mod(b+90*e.curva),volta:2*Math.PI*dm/ms,banca:Math.atan(ms*ms/(9.80665*dm))/R,
+  alvo:[c[1],c[0],el*.3048],
+  url:`https://earth.google.com/web/@${c[0].toFixed(6)},${c[1].toFixed(6)},${(el*.3048).toFixed(1)}a,${range.toFixed(1)}d,60y,${mod(b+180)}h,${tilt.toFixed(2)}t,0r`};
+}
+function pinta(){
+ const r=calc(),perto=Math.round(e.b/45)%8,P=(b,q)=>[180+q*Math.sin(b*R),180-q*Math.cos(b*R)];
+ const b=e.b,[x,y]=P(b,120),proa=mod(b+90*e.curva);
+ const lado=s=>{const a=(b+180+s*30)*R;return[x+230*Math.sin(a),y-230*Math.cos(a)].map(k=>k.toFixed(1)).join(',')};
+ $('mapa').innerHTML=`<defs><clipPath id="cl"><circle cx="180" cy="180" r="120"/></clipPath></defs>
+ <circle cx="180" cy="180" r="120" fill="none" stroke="var(--orb)" stroke-width="3"/>
+ <polygon id="cone" points="${x.toFixed(1)},${y.toFixed(1)} ${lado(-1)} ${lado(1)}" fill="var(--area)" clip-path="url(#cl)"/>
+ <path d="M180 170v20M170 180h20" stroke="var(--ink)" stroke-width="3"/>`+
+ A.map((t,i)=>{const[u,w]=P(i*45,154),[k,l]=P(i*45,120),s=i===perto,pt=s&&Math.abs(((b-i*45+540)%360)-180)<8;return`<g role="button" tabindex="0" data-i="${i}" aria-pressed="${s}" aria-label="Setor ${S[i]}"><circle cx="${u}" cy="${w}" r="24" fill="${s?'var(--orb)':'transparent'}"/><text x="${u}" y="${w}" fill="${s?'var(--on)':'var(--ink)'}">${t}</text>${pt?'':`<circle cx="${k}" cy="${l}" r="5" fill="var(--orb)"/>`}</g>`}).join('')+
+ `<path id="av" d="M0-16 11 13 0 7-11 13Z" fill="var(--ink)" transform="translate(${x} ${y}) rotate(${proa})"/>`;
+ $('erro').textContent=r.erro||'';$('abrir').hidden=!!r.erro;
+ $('conta').innerHTML='';
+ if(!r.erro){
+  $('abrir').href=r.url;$('abrir').textContent='Abrir no Google Earth: setor '+S[perto]+', proa '+tres(b+180);
+  const s=Math.round(r.volta);
+  for(const[k,v]of[['Altura sobre o centro',br(r.h)+' ft'],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/1852,2)+' NM'],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°']]){
+   const a=document.createElement('dt'),d=document.createElement('dd');a.textContent=k;d.textContent=v;$('conta').append(a,d)}
+ }
+ for(const[i,v]of[['msl',e.ref==='msl'],['agl',e.ref==='agl'],['esq',e.curva<0],['dir',e.curva>0]])$(i).setAttribute('aria-pressed',v);
+ for(const[i,v]of[['proa',proa],['proaC',b+180]])if(document.activeElement!==$(i)||!digitando)$(i).value=tres(v).slice(0,3);
+ if(cena){$('rDist').value=e.dist.replace(',','.');$('rAlt').value=e.alt;$('oDist').textContent=e.dist+' NM';$('oAlt').textContent=br(num(e.alt)||0)+' ft'}
+ try{localStorage.orbita=JSON.stringify(e)}catch{}
+}
+const muda=o=>{Object.assign(e,o);$('erroP').textContent='';pinta();if(cena)camera()};
+function comeca(d){
+ let g={};try{g=JSON.parse(localStorage.orbita||'{}')}catch{}
+ e={...ini,...g,...(d&&d.centro!==undefined?d:{})};
+ if(!(e.b>=0&&e.b<360))e.b=0;
+ for(const c of campos)$(c).value=e[c];pinta();
+}
+for(const[i,f]of[['proa',v=>v-90*e.curva],['proaC',v=>v-180]]){
+ $(i).addEventListener('input',()=>{const v=num($(i).value);digitando=true;
+  if(v>=0&&v<=360)muda({b:mod(f(v))});else $('erroP').textContent='Digite uma proa de 0 a 360.';digitando=false});
+ $(i).addEventListener('blur',()=>{$('erroP').textContent='';pinta()});
+}
+for(const c of campos)$(c).addEventListener('input',()=>muda({[c]:$(c).value}));
+$('msl').onclick=()=>muda({ref:'msl'});$('agl').onclick=()=>muda({ref:'agl'});
+$('esq').onclick=()=>muda({curva:-1});$('dir').onclick=()=>muda({curva:1});
+const anda=k=>muda({b:mod(Math.round(e.b/45)*45+k*e.curva*45)});
+$('prox').onclick=()=>anda(1);$('ant').onclick=()=>anda(-1);
+const alvo=v=>v.target.closest('[data-i]');
+$('mapa').addEventListener('click',v=>{const g=alvo(v);if(g)muda({b:g.dataset.i*45})});
+$('mapa').addEventListener('keydown',v=>{const g=alvo(v);if(g&&(v.key==='Enter'||v.key===' ')){v.preventDefault();const i=+g.dataset.i;muda({b:i*45});$('mapa').querySelector(`[data-i="${i}"]`).focus()}});
+comeca();
+// ---- Voo na tela (só com chave do Google) ----
+const temChave=()=>(typeof CHAVE==='string'&&CHAVE)||$('chave').value.trim();
+const botao=()=>{$('bLiga').hidden=!temChave()||!!cena};
+if(typeof CHAVE==='string'&&CHAVE)$('ativa').hidden=true;else try{$('chave').value=localStorage.chaveGoogle||''}catch{}
+$('chave').addEventListener('input',()=>{try{localStorage.chaveGoogle=$('chave').value.trim()}catch{}botao()});botao();
+const V='https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';
+const lib=()=>carrega??=new Promise((sim,nao)=>{window.CESIUM_BASE_URL=V;const t=document.createElement('script');t.src=V+'Cesium.js';t.onload=sim;t.onerror=()=>{carrega=null;t.remove();nao(Error('rede'))};document.head.append(t)});
+function camera(){
+ const r=calc();if(r.erro)return;
+ const c=cena.scene.camera;c.frustum.fov=fov*R;
+ c.lookAt(Cesium.Cartesian3.fromDegrees(...r.alvo),new Cesium.HeadingPitchRange(r.proaC*R,(r.tilt-90)*R,r.range));
+ c.lookAtTransform(Cesium.Matrix4.IDENTITY);
+ sobe=Math.max(-89-(r.tilt-90),Math.min(20-(r.tilt-90),sobe));
+ if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
+ if(sobe)c.lookUp(sobe*R);
+ $('hud').textContent=`${S[Math.round(e.b/45)%8]}   Proa ${tres(r.proa)}   Centro ${tres(r.proaC)}`;
+ cena.scene.requestRender();
+}
+function para(){voando=false;$('bVoo').textContent='Voar';pinta()}
+let ult=0,pint=0;
+function passo(t){
+ if(!voando)return;
+ const r=calc();if(r.erro){para();return}
+ const dt=Math.min(.1,(t-ult)/1000);ult=t;
+ const antes=Math.round(e.b/45)%8;
+ e.b=mod(e.b+e.curva*360/r.volta*$('ritmo').value*dt);camera();
+ if(Math.round(e.b/45)%8!==antes)pinta();
+ else if(t-pint>100){pint=t;
+  const x=180+120*Math.sin(e.b*R),y=180-120*Math.cos(e.b*R),k=d=>{const a=(e.b+180+d*30)*R;return(x+230*Math.sin(a))+','+(y-230*Math.cos(a))};
+  $('av').setAttribute('transform',`translate(${x} ${y}) rotate(${r.proa})`);$('cone').setAttribute('points',`${x},${y} ${k(-1)} ${k(1)}`);
+  $('proa').value=tres(r.proa).slice(0,3);$('proaC').value=tres(r.proaC).slice(0,3)}
+ requestAnimationFrame(passo);
+}
+$('bVoo').onclick=()=>{if(voando)return para();voando=true;$('bVoo').textContent='Parar';ult=performance.now();requestAnimationFrame(passo)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&voando)para()});
+for(const i of['proa','proaC'])$(i).addEventListener('focus',()=>{if(voando)para()});
+$('bCentro').onclick=()=>{gira=sobe=0;camera()};
+$('rZoom').oninput=()=>{fov=60*Math.pow(1/15,$('rZoom').value/100);camera()};
+$('rDist').oninput=()=>{const v=$('rDist').value.replace('.',',');$('dist').value=v;muda({dist:v})};
+$('rAlt').oninput=()=>{$('alt').value=$('rAlt').value;muda({alt:$('rAlt').value})};
+let dedo=null;const T=$('tres');
+T.addEventListener('pointerdown',v=>{if(!cena)return;dedo=[v.clientX,v.clientY];T.setPointerCapture(v.pointerId)});
+T.addEventListener('pointermove',v=>{if(!dedo)return;const q=fov/T.clientWidth;gira=((gira-(v.clientX-dedo[0])*q+540)%360)-180;sobe+=(v.clientY-dedo[1])*q;dedo=[v.clientX,v.clientY];camera()});
+for(const n of['pointerup','pointercancel'])T.addEventListener(n,()=>dedo=null);
+$('bLiga').onclick=async()=>{
+ if(calc().erro)return;
+ $('quadro').hidden=false;$('estado').textContent='Carregando a cidade';$('bLiga').disabled=true;scrollTo(0,0);
+ try{
+  await lib();
+  const novo=await Cesium.createGooglePhotorealistic3DTileset({key:temChave(),onlyUsingWithGoogleGeocoder:true},{showCreditsOnScreen:true,cacheBytes:268435456,maximumCacheOverflowBytes:134217728,maximumScreenSpaceError:20});
+  const w=new Cesium.CesiumWidget(T,{globe:false,baseLayer:false,creditContainer:$('creditos'),requestRenderMode:true,maximumRenderTimeChange:Infinity,showRenderLoopErrors:false});
+  w.scene.screenSpaceCameraController.enableInputs=false;w.scene.skyAtmosphere=new Cesium.SkyAtmosphere();w.resolutionScale=Math.min(devicePixelRatio,1.5);
+  mapa=novo;w.scene.primitives.add(mapa);cena=w;let falhas=0;
+  mapa.tileFailed.addEventListener(()=>{if(++falhas===5)$('estado').textContent='Parte da imagem não carregou. Feche e abra de novo.'});
+  w.scene.postRender.addEventListener(()=>{if(mapa.tilesLoaded&&falhas<5)$('estado').textContent=''});
+  $('voo').hidden=false;pinta();camera();scrollTo(0,0);
+ }catch(x){
+  $('estado').textContent=(x.statusCode===400||x.statusCode===403?'O Google recusou a chave.':x.statusCode===429?'O limite de voos de hoje acabou.':window.Cesium&&x.statusCode===undefined?'Este aparelho não conseguiu mostrar a vista 3D.':'Não consegui carregar. Confira a internet.')+' Use o botão do Google Earth.';
+ }
+ $('bLiga').disabled=false;botao();
+};
+const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let dispensou=false;try{dispensou=!!localStorage.semInstalar}catch{}
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const mostra=t=>{if(!app&&!dispensou){$('comoInst').textContent=t;$('instalar').hidden=false}};
+if(ios)mostra('Para usar como aplicativo: toque em Compartilhar no navegador e depois em Adicionar à Tela de Início.');
+let pede;addEventListener('beforeinstallprompt',v=>{v.preventDefault();pede=v;$('bInst').hidden=false;mostra('Use como aplicativo, com ícone na tela de início.')});
+$('bInst').onclick=async()=>{if(!pede)return;pede.prompt();await pede.userChoice;pede=null;$('instalar').hidden=true};
+$('bFecha').onclick=()=>{$('instalar').hidden=true;dispensou=true;try{localStorage.semInstalar=1}catch{}};
+addEventListener('appinstalled',()=>$('instalar').hidden=true);
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.orbita={coord,calc};
+}
+</script></body></html>
