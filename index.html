@@ -182,6 +182,14 @@ h1{font-size:22px;margin:0 0 10px}
 #quadro.cheio#quadro>#rosa{left:auto;right:calc(var(--md,8px) + 54px);top:calc(44px + var(--st));width:66px;height:66px}
 #quadro.cheio#quadro>#bLado,#quadro.cheio#quadro>#bVoo2{right:calc(var(--md,8px) + 54px);width:100px;font-size:12px}
 #quadro.cheio#quadro>#bVoo2{bottom:calc(20px + var(--sb))}#quadro.cheio#quadro>#bLado{bottom:calc(60px + var(--sb))}
+/* drone: sem eixo nem proa para o centro */
+.drone #cProa,.drone #bSel,.drone #bPerfil,.drone #bLinha,.drone .proas,.drone #erroP,.drone #rEixo,.drone #eixo{display:none!important}
+#bDemo{border-color:var(--orb);color:var(--orb);font-weight:700}
+#demo{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}#demo[hidden]{display:none}
+#demo p{margin:0 0 calc(24px + var(--sb));max-width:56%;text-align:center;color:#fff;text-shadow:0 0 6px #000,0 0 6px #000,0 0 3px #000}
+#demo b{display:block;font-size:19px}#demo small{display:block;font-size:13px;color:var(--orb);font-weight:700}
+#quadro.emdemo>#estado{display:none}
+#quadro.emdemo.limpo>button{visibility:hidden}
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 /* aparelho em pé: a vista gira 90 graus e continua deitada */
 html.deitado main{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px);--sl:env(safe-area-inset-top,0px);position:fixed;top:0;left:var(--H);width:var(--W);height:var(--H);transform-origin:0 0;transform:rotate(90deg)}
@@ -358,7 +366,7 @@ function pinta(){
  $('exemplo').textContent='ex.: '+escreve([-23.5275,-46.6786],e.fmt);
  for(const[i,v]of[['msl',e.ref==='msl'],['agl',e.ref==='agl'],['esq',e.curva<0],['dir',e.curva>0]])$(i).setAttribute('aria-pressed',v);
  for(const[i,v]of[['proa',proa],['proaC',b+180]])if(document.activeElement!==$(i)||!digitando)$(i).value=tres(v).slice(0,3);
- if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' '+U.D;$('vDist').textContent=br(num(e.dist)||0,U.cas)+' '+U.D;$('rD').max=Math.max(U.rd,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(U.rh,Math.ceil(r.h/U.ph)*U.ph);$('rH').value=Math.round(r.h/100)*100}$('vAlt').textContent=r.erro?'--':br(r.h)+' '+U.H}
+ if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' '+U.D;$('vDist').textContent=br(num(e.dist)||0,U.cas)+' '+U.D;$('rD').max=Math.max(U.rd,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(U.rh,Math.ceil(r.h/U.ph)*U.ph);$('rH').value=Math.round(r.h/U.ph)*U.ph}$('vAlt').textContent=r.erro?'--':br(r.h)+' '+U.H}
  try{localStorage[GUARDA]=JSON.stringify(e)}catch{}
 }
 let perfil=false,gp=0,vista=0;
@@ -422,8 +430,8 @@ function camera(){
  sobe=Math.max(-89-(r.tilt-90),Math.min(20-(r.tilt-90),sobe));
  if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
  if(sobe)c.lookUp(sobe*R);
- $('vProa').textContent=tres(mag(e.sel+180))+'M';$('rProa').value=Math.round(mod(mag(e.sel+180)))%360;linha(r);linhaAr(r);if(r.c.join()!==manual)terreno(r.c);$('vZoom').textContent=br(60/fov,1)+'×';
- $('hud').textContent=perfil?`Perfil${gp?'':', 90° com o eixo'}   Olhando ${tres(mag(proaCam))}M`:`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
+ $('vProa').textContent=tres(mag(e.sel+180))+'M';$('rProa').value=Math.round(mod(mag(e.sel+180)))%360;if(!DRONE){linha(r);linhaAr(r)}if(r.c.join()!==manual)terreno(r.c);$('vZoom').textContent=br(60/fov,1)+'×';
+ $('hud').textContent=DRONE?'Posição do drone: '+S[Math.round(mod(mag(e.b))/45)%8]:perfil?`Perfil${gp?'':', 90° com o eixo'}   Olhando ${tres(mag(proaCam))}M`:`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
  vista=mod(mag(proaCam)+gira);
  $('rg').setAttribute('transform',`rotate(${-vista} 50 50)`);$('rEixo').setAttribute('transform',`rotate(${mag(e.sel+180)} 50 50)`);$('rv').textContent=tres(vista);
  cena.scene.requestRender();
@@ -457,7 +465,7 @@ function passo(t){
 }
 $('bVoo').onclick=()=>{if(voando)return para();if(perfil){saiPerfil();camera()}voando=true;rotulo('Parar órbita');ult=performance.now();requestAnimationFrame(passo)};
 $('bVoo2').onclick=()=>$('bVoo').click();
-const parte=()=>{if(!voando&&$('config').hidden)$('bVoo').click()};
+const parte=()=>{if(!demo&&!voando&&$('config').hidden)$('bVoo').click()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&voando)para()});
 for(const i of['proa','proaC'])$(i).addEventListener('focus',()=>{if(voando)para()});
 $('bCentro').onclick=()=>{gira=sobe=0;camera()};
@@ -488,9 +496,9 @@ $('bPerfil').onclick=()=>{
  perfil=true;gp=0;e.b=mod(e.sel-90*e.curva);pinta();aponta();
 };
 // linha no chão: do ponto da órbita na proa escolhida até o centro
-let lido='',espera=0,manual='';
+let lido='',espera=0,manual='',medindo=false;
 function terreno(c){
- const k=c.join();if(k===lido)return;lido=k;clearTimeout(espera);
+ const k=c.join();if(k===lido)return;lido=k;medindo=true;clearTimeout(espera);
  espera=setTimeout(async()=>{
   $('estado').textContent='Lendo o terreno';
   const gira_=setInterval(()=>cena.scene.requestRender(),50);let h;
@@ -501,9 +509,11 @@ function terreno(c){
   }catch{}
   clearInterval(gira_);
   if(k!==lido)return;
+  medindo=false;
   if(Number.isFinite(h)){
    $('estado').textContent='';$('lElev').hidden=true;
    e.elev=String(Math.round(h/U.h));$('elev').value=e.elev;pinta();camera();
+  }else if(demo){$('estado').textContent='';
   }else{
    lido='';if(voando)para();$('estado').textContent='';$('lElev').hidden=false;$('cErro').textContent='Não consegui ler o terreno. Digite a elevação em pés.';$('c-elev').value='';$('config').hidden=false;manual=k;
   }
@@ -705,7 +715,66 @@ $('bJa').onclick=()=>{$('cErro').textContent='';$('cLida').textContent='Procuran
  posicao(c=>{preenche(c);$('fc').requestSubmit()},()=>{pagina();$('cErro').textContent='Não consegui pegar sua posição. Libere a localização para este site.'})};
 $('bAqui').onclick=()=>{$('cErro').textContent='';$('cLida').textContent='Procurando sua posição';
  posicao(preenche,()=>{pagina();$('cErro').textContent='Não consegui pegar sua posição. Libere a localização para este site.'})};
+// ---- Demonstração (só na versão drone): passeio automático para gravar a tela ----
+let demo=0,demos=0;
+const pausa=ms=>new Promise(x=>setTimeout(x,ms));
+// [segundo, distância em m, altura em m, zoom]
+const ROTEIRO=[[0,850,380,1],[5,780,340,1],[13,380,130,1],[20,260,70,1],[27,330,120,1],[32,330,120,2.2],[36,330,120,2.2],[41,700,300,1],[600,700,300,1]];
+// [a partir do segundo, legenda, mostra os controles]
+const LEGENDAS=[[0,'Conheça o local antes de decolar',0],[5,'Escolha a distância e a altura',1],[13,'Gire em volta do ponto e veja o que o drone vai ver',1],[20,'Compare o enquadramento em cada altura',1],[27,'Aproxime para ver os detalhes',0],[37,'Órbita Drone',0,'Planeje sua filmagem antes de sair de casa']];
+const legenda=(t,m='')=>{const q=$('demo');q.querySelector('b').textContent=t;q.querySelector('small').textContent=m};
+function controles(sim){$('quadro').classList.toggle('limpo',!sim)}
+function poe(dist,alt,z,b){
+ e.dist=String(+dist.toFixed(1)).replace('.',',');e.alt=String(+alt.toFixed(1));e.b=e.sel=mod(b);
+ fov=60/z;zoom=-100*Math.log(fov/60)/Math.log(15);gira=sobe=0;camera();
+}
+async function carregou(n,max){
+ const t=Date.now(),k=setInterval(()=>cena.scene.requestRender(),60);await pausa(600);
+ while(demo===n&&Date.now()-t<max&&(medindo||!mapa.tilesLoaded))await pausa(150);
+ clearInterval(k);
+}
+function saiDemo(){
+ if(!demo)return;demo=0;$('demo').hidden=true;$('quadro').classList.remove('emdemo','limpo');
+ $('bHud').textContent='Ocultar';$('bHud').setAttribute('aria-pressed',false);rotulo('Iniciar órbita');
+ e.dist=String(U.d0);e.alt=String(U.h0);zoom=0;fov=60;for(const c of campos)$(c).value=e[c];
+ cheia(false);pinta();
+}
+async function demonstra(){
+ if(!temChave()){$('cErro').textContent='Falta a chave do Google.';return}
+ const n=demo=++demos;if(voando)para();auto=false;pronto=true;perfil=false;lido=manual='';$('lElev').hidden=true;
+ Object.assign(e,{centro:'-22.91216, -43.23018',fmt:'dec',dist:'380',alt:'130',elev:'10',vel:String(U.v0),ref:'agl',curva:-1,b:320,sel:320,sm:1});
+ for(const c of campos)$(c).value=e[c];
+ $('config').hidden=true;$('cErro').textContent='';$('demo').hidden=false;legenda('Preparando as imagens…','Toque na tela para sair');
+ $('quadro').hidden=false;$('quadro').classList.add('emdemo','limpo');cheia(true);pinta();
+ if(cena){cena.resize();camera()}else await $('bLiga').onclick();
+ if(demo!==n)return;
+ if(!cena)return saiDemo();
+ // carrega antes os quatro lados, para o passeio não mostrar imagem borrada
+ for(const b of[320,230,140,50]){poe(380,130,1,b);await carregou(n,7000);if(demo!==n)return}
+ poe(850,380,1,320);await carregou(n,9000);if(demo!==n)return;
+ rotulo('Parar órbita');
+ const t0=performance.now();let pint=0,atual=-1;
+ const anda=agora=>{
+  if(demo!==n)return;
+  if(!$('config').hidden)return saiDemo();
+  const t=Math.max(0,(agora-t0)/1000);
+  let i=0;while(i<ROTEIRO.length-2&&t>=ROTEIRO[i+1][0])i++;
+  const a=ROTEIRO[i],z=ROTEIRO[i+1],u=Math.min(1,(t-a[0])/(z[0]-a[0])),m=j=>a[j]+(z[j]-a[j])*u*u*(3-2*u);
+  poe(m(1),m(2),m(3),320-9*t);
+  let l=0;while(l<LEGENDAS.length-1&&t>=LEGENDAS[l+1][0])l++;
+  if(l!==atual){atual=l;controles(LEGENDAS[l][2])}
+  if(agora-pint>150){pint=agora;pinta();
+   legenda(LEGENDAS[l][1],LEGENDAS[l][3]||`Altura ${br(num(e.alt))} m · Distância ${br(num(e.dist))} m`)}
+  requestAnimationFrame(anda);
+ };
+ requestAnimationFrame(anda);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saiDemo()});
 if(DRONE){
+ document.documentElement.classList.add('drone');
+ $('bPronto').insertAdjacentHTML('afterend','<button type="button" class="inteiro" id="bDemo">Demonstração</button>');
+ $('quadro').insertAdjacentHTML('beforeend','<div id="demo" hidden><p><b></b><small></small></p></div>');
+ $('bDemo').onclick=demonstra;$('demo').onclick=saiDemo;
  document.title='Órbita Drone';for(const h of document.querySelectorAll('h1'))h.textContent='Órbita Drone';
  const troca=(i,x)=>{const el=document.querySelector(`label[for="${i}"] small`);if(el)el.textContent=x};
  troca('dist','em metros');troca('elev','em metros');troca('alt','em metros');troca('vel','em m/s');
