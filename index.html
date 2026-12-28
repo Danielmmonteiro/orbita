@@ -21,8 +21,8 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 @media(min-width:820px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}h1{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><script src="chave.js"></script></head><body><main>
-<div id="quadro"><div id="tres"></div><button class="abrir" id="bLiga" hidden>Voar aqui na tela</button><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div>
- <button id="bVoo2">Voar</button><button id="bCheia">Tela cheia</button><button id="bHud" aria-pressed="false">Ocultar</button>
+<div id="quadro"><div id="tres"></div><button class="abrir" id="bLiga" hidden>Abrir a vista 3D</button><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div>
+ <button id="bVoo2">Órbita</button><button id="bCheia">Tela cheia</button><button id="bHud" aria-pressed="false">Ocultar</button>
  <button id="bLinha" aria-pressed="true">Linha</button>
  <div class="lado" id="cAlt"><span>Altura<b id="vAlt"></b></span><button class="mais" data-a="100" aria-label="Subir 100 pés"></button><input type="range" class="vert" id="rH" min="100" max="15000" step="100" aria-label="Altura sobre o ponto, em pés"><button class="menos" data-a="-100" aria-label="Descer 100 pés"></button></div>
  <div class="lado" id="cDist"><span>Distância<b id="vDist"></b></span><button class="mais" data-d="1" aria-label="Mais 0,1 milha"></button><input type="range" class="vert" id="rD" min="0.1" max="10" step="0.1" aria-label="Distância em milhas náuticas"><button class="menos" data-d="-1" aria-label="Menos 0,1 milha"></button></div>
@@ -30,11 +30,11 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
  <div class="sobre" id="cVista"><button id="bOlha">Olhar centro</button><button id="bSel">Voltar proa</button></div>
  <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 1 grau">◀</button><label for="rProa"><span>Proa p/ centro <b id="vProa"></b></span><input type="range" id="rProa" min="0" max="359" step="1"></label><button data-p="1" aria-label="Mais 1 grau">▶</button></div>
 </div>
-<div id="painel"><h1>Órbita</h1>
+<div id="painel"><div class="topo"><h1>Órbita</h1><button id="bVolta">Parâmetros</button></div>
 <style>
 #instalar{grid-column:1/-1;background:var(--area);padding:14px 16px;border-radius:4px}#instalar[hidden],#bInst[hidden]{display:none}#instalar p{margin:0 0 10px}#instalar div{display:flex;gap:8px;flex-wrap:wrap}#instalar button{padding:8px 16px}
 </style>
-<aside id="instalar" hidden><p id="comoInst"></p><div><button id="bInst" hidden>Instalar</button><button id="bFecha">Agora não</button></div></aside>
+
 <style>
 #quadro{grid-column:1/-1;position:sticky;top:0;z-index:2;height:min(46vh,75vw);background:#0d1218;color:#fff;overflow:hidden}#quadro[hidden],#voo[hidden],#ativa[hidden]{display:none}
 #tres,#tres canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
@@ -68,7 +68,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 </style>
 <div id="principais" hidden></div>
 <section id="voo" aria-label="Controles do voo" hidden>
- <div class="linha"><button id="bVoo" class="abrir">Voar</button><button id="bCentro">Centro</button><select id="ritmo" aria-label="Ritmo do voo"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
+ <div class="linha"><button id="bVoo" class="abrir">Órbita</button><button id="bCentro">Centro</button><select id="ritmo" aria-label="Ritmo do voo"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
  <label for="rDist">Distância <output id="oDist"></output><input type="range" id="rDist" min="0.5" max="10" step="0.1"></label>
 </section>
 <style>
@@ -102,7 +102,7 @@ dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;pa
 </style>
 <section aria-label="Parâmetros">
  <div class="fmt" role="group" aria-label="Tipo de coordenada"><button data-f="gms">GMS</button><button data-f="gmc">GMC</button><button data-f="mgrs">MGRS</button><button data-f="dec">Decimal</button></div>
- <label for="centro">Centro <small id="exemplo"></small><input id="centro" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+ <label for="centro">Centro <small id="exemplo"></small><input id="centro" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
  <div class="dois">
   <label for="dist">Distância <small>em NM</small><input id="dist" inputmode="decimal"></label>
   <label for="elev">Altura do terreno no centro <small>em pés</small><input id="elev" inputmode="numeric"></label>
@@ -114,9 +114,8 @@ dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;pa
  <p id="erro" role="alert"></p>
  <dl id="conta"></dl>
  <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas magnéticas (modelo WMM2025), sem vento. O mapa e os setores usam o norte magnético. A altura do terreno (elevação) aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com altura aproximada.</p>
-<details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details>
+
 </section></div></main>
-<div id="girar"><p><b>Vire o celular</b><br>O Órbita funciona deitado. Se a tela não girar, desligue o bloqueio de rotação.</p><p id="girarInst" hidden>Para instalar: toque em Compartilhar e depois em Adicionar à Tela de Início.</p></div>
 <style>
 html,body{height:100%;overflow:hidden}
 main{max-width:none;margin:0;padding:0;gap:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,30%);grid-template-rows:100%;height:100vh;height:100dvh}
@@ -141,8 +140,31 @@ h1{font-size:22px;margin:0 0 10px}
 #quadro.cheio>#bHud{right:auto;left:calc(68px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top))}
 #quadro.limpo>.sobre,#quadro.limpo>.lado,#quadro.limpo>#hud,#quadro.limpo>#bVoo2,#quadro.limpo>#bLinha{display:none}
 #quadro.limpo>#bCheia,#quadro.limpo>#bHud{opacity:.55}
-#girar{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);align-content:center;justify-items:center;text-align:center;padding:32px;font-size:18px}
-@media(orientation:portrait) and (max-width:820px){#girar{display:grid}}
+@media(orientation:portrait) and (max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:55% 45%}#painel{grid-column:1;grid-row:2}}
+</style>
+<div id="config"><form id="fc" novalidate autocomplete="off">
+ <h1>Órbita</h1>
+ <aside id="instalar" hidden><p id="comoInst"></p><div><button id="bInst" hidden>Instalar</button><button id="bFecha">Agora não</button></div></aside>
+ <div class="fmt inteiro" role="group" aria-label="Tipo de coordenada"><button type="button" data-g="gms">GMS</button><button type="button" data-g="gmc">GMC</button><button type="button" data-g="mgrs">MGRS</button><button type="button" data-g="dec">Decimal</button></div>
+ <label class="inteiro">Coordenada do centro <small id="cEx"></small><input id="c-centro" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
+ <p class="inteiro" id="cLida" role="status"></p>
+ <button type="button" data-l="-1" aria-pressed="false">Órbita à esquerda</button><button type="button" data-l="1" aria-pressed="false">Órbita à direita</button>
+ <label>Proa para o centro <small>magnética</small><input id="c-proa" inputmode="numeric" maxlength="3"></label>
+ <label>Distância <small>em NM</small><input id="c-dist" inputmode="decimal"></label>
+ <label>Altura sobre o ponto <small>em pés</small><input id="c-alt" inputmode="numeric"></label>
+ <label>Elevação do terreno no ponto <small>em pés, da carta</small><input id="c-elev" inputmode="numeric"></label>
+ <label class="inteiro">Velocidade <small>em nós (em branco, usa 200)</small><input id="c-vel" inputmode="numeric"></label>
+ <p class="inteiro" id="cErro" role="alert"></p>
+ <button class="abrir inteiro" id="bPronto">Pronto</button>
+ <div class="inteiro"><details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details></div>
+ <p class="nota inteiro">Ao abrir a vista, o local vai para o Google: não use coordenada sigilosa. Para estudo e familiarização, não para voo real.</p>
+</form></div>
+<style>
+#config{position:fixed;inset:0;z-index:40;overflow-y:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+#config[hidden]{display:none}#fc{max-width:620px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;align-items:end}
+#fc .inteiro,#fc h1,#fc #instalar{grid-column:1/-1;margin:0}#fc input{font-size:18px;font-weight:700}#cLida{font-size:14px;min-height:21px}#cErro{color:var(--orb);font-weight:700}#cErro:empty{display:none}
+#bPronto{border:0;min-height:56px;font-size:20px}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}.topo h1{margin:0}#bVolta{min-height:40px;padding:4px 10px}
 </style>
 <script>
 {
@@ -173,7 +195,7 @@ function paraMgrs(la,lo){
  return`${String(z).padStart(2,'0')}${FX[Math.min(19,Math.floor((la+80)/8))]} ${COL[z%3][Math.floor(E/1e5)-1]}${LIN[(Math.floor(N/1e5)+(z%2?0:5))%20]} ${d(E)} ${d(N)}`;
 }
 function deMgrs(t){
- const m=t.replace(/\s+/g,'').match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d*)$/);
+ const m=t.replace(/^\s*MGRS\s*:?/,'').replace(/[^0-9A-Z]/g,'').match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d*)$/);
  if(!m)return;
  const z=+m[1],q=m[5].length/2,fx=FX.indexOf(m[2]),col=COL[z%3].indexOf(m[3]),lin=LIN.indexOf(m[4]);
  if(z<1||z>60||col<0||q<1||q>5||q%1)return null;
@@ -194,7 +216,7 @@ function escreve([la,lo],f){
 }
 function coord(t){
  t=t.toUpperCase().trim();
- const g=deMgrs(t);if(g!==undefined)return g;
+ const g=/^\s*(MGRS\b)?[\s:]*\d{1,2}\s*[C-HJ-NP-X][\s\-\/.]*[A-HJ-NP-Z][A-HJ-NP-V][0-9\s\-.,\/\u200B]*$/.test(t)?deMgrs(t):undefined;if(g!==undefined)return g;
  const h=t.match(/[NSLEWO]/g);
  if(h){
   if(h.length!==2||!/[NS]/.test(h[0])||!/[LEWO]/.test(h[1]))return null;
@@ -306,13 +328,13 @@ function camera(){
  sobe=Math.max(-89-(r.tilt-90),Math.min(20-(r.tilt-90),sobe));
  if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
  if(sobe)c.lookUp(sobe*R);
- $('vProa').textContent=tres(mag(r.proaC))+'M';$('rProa').value=Math.round(mod(mag(r.proaC)))%360;linha(r);$('vZoom').textContent=br(60/fov,1)+'×';
+ $('vProa').textContent=tres(mag(r.proaC))+'M';$('rProa').value=Math.round(mod(mag(r.proaC)))%360;linha(r);linhaAr(r);$('vZoom').textContent=br(60/fov,1)+'×';
  $('hud').textContent=`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
  cena.scene.requestRender();
 }
 const rotulo=t=>$('bVoo').textContent=$('bVoo2').textContent=t;
 setInterval(()=>{if(cena&&linhaPrim&&!linhaPrim.ready)cena.scene.requestRender()},100);
-function para(){voando=false;rotulo('Voar');pinta()}
+function para(){voando=false;rotulo('Órbita');pinta()}
 let ult=0,pint=0;
 function passo(t){
  if(!voando)return;
@@ -345,7 +367,20 @@ $('rD').oninput=()=>{const v=String(+(+$('rD').value).toFixed(1)).replace('.',',
 $('bOlha').onclick=()=>{gira=sobe=0;camera()};
 $('bSel').onclick=()=>{if(voando)para();gira=sobe=0;muda({b:e.sel})};
 // linha no chão: do ponto da órbita na proa escolhida até o centro
-let linhaOn=true,linhaChave='',linhaPrim=null;
+let linhaOn=true,linhaChave='',linhaPrim=null,linha3d=null,ponto=null,pontos=null,pOrb=null;
+function linhaAr(r){
+ const d=num(e.dist)*1852,hm=r.h*.3048-d*d/12742000,b=e.sel*R,centro=Cesium.Cartesian3.fromDegrees(...r.alvo);
+ pOrb=Cesium.Matrix4.multiplyByPoint(Cesium.Transforms.eastNorthUpToFixedFrame(centro),new Cesium.Cartesian3(d*Math.sin(b),d*Math.cos(b),hm),new Cesium.Cartesian3());
+ const cor=Cesium.Color.fromCssColorString('#4dfa5e');
+ if(!linha3d){
+  linha3d=cena.scene.primitives.add(new Cesium.PolylineCollection()).add({width:3,material:Cesium.Material.fromType('Color',{color:cor})});
+  pontos=cena.scene.primitives.add(new Cesium.PointPrimitiveCollection());
+  ponto=pontos.add({position:pOrb,pixelSize:12,color:cor,outlineColor:Cesium.Color.BLACK,outlineWidth:2,disableDepthTestDistance:Number.POSITIVE_INFINITY});
+ }
+ linha3d.positions=[pOrb,centro];ponto.position=pOrb;
+ // vista exatamente do ponto, a linha fica de topo (vira um ponto): some ali
+ linha3d.show=ponto.show=linhaOn&&Cesium.Cartesian3.distance(cena.scene.camera.positionWC,pOrb)>60;
+}
 function linha(r){
  const d=num(e.dist)*1852/6371000,la=r.c[0]*R,lo=r.c[1]*R,b=e.sel*R;
  const la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(b)),lo2=lo+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));
@@ -396,17 +431,48 @@ $('bLiga').onclick=async()=>{
  }
  $('bLiga').disabled=false;botao();
 };
+// ---- Página 1: parâmetros (em branco a cada abertura) ----
+let lado=0,cfmt=e.fmt;
+function pagina(){
+ for(const b of document.querySelectorAll('[data-g]'))b.setAttribute('aria-pressed',b.dataset.g===cfmt);
+ for(const b of document.querySelectorAll('[data-l]'))b.setAttribute('aria-pressed',+b.dataset.l===lado);
+ $('cEx').textContent='ex.: '+escreve([-23.5275,-46.6786],cfmt);
+ const t=$('c-centro').value,c=t.trim()&&coord(t);
+ $('cLida').textContent=!t.trim()?'':c?'Lida: '+escreve(c,'gmc')+'. Confira.':/^\s*[A-HJ-NP-Z]{2}[\s\d]+$/i.test(t)?'No MGRS falta o fuso no começo, como 23K.':'Ainda não entendi esta coordenada.';
+}
+for(const b of document.querySelectorAll('[data-g]'))b.onclick=()=>{const c=coord($('c-centro').value);cfmt=b.dataset.g;if(c)$('c-centro').value=escreve(c,cfmt);pagina()};
+for(const b of document.querySelectorAll('[data-l]'))b.onclick=()=>{lado=+b.dataset.l;pagina()};
+$('c-centro').oninput=pagina;
+$('fc').onsubmit=v=>{
+ v.preventDefault();
+ const val=i=>$('c-'+i).value.trim(),n=i=>num(val(i).replace(/^(\d{1,2})\.(\d{3})$/,'$1$2')),erro=t=>{$('cErro').textContent=t};
+ const c=coord(val('centro')),p=num(val('proa')),d=num(val('dist')),h=n('alt'),el=n('elev'),ve=val('vel')?n('vel'):200;
+ if(!c)return erro('Confira a coordenada do centro.');
+ if(!lado)return erro('Escolha órbita à esquerda ou à direita.');
+ if(!(p>=0&&p<=360))return erro('Digite a proa para o centro, de 0 a 360.');
+ if(!(d>=.1&&d<=30))return erro('Digite a distância, entre 0,1 e 30 NM.');
+ if(!(h>=100&&h<=45000))return erro('Digite a altura sobre o ponto, entre 100 e 45.000 ft.');
+ if(!(el>=-1500&&el<=20000))return erro('Digite a elevação do terreno no ponto, em pés.');
+ if(!(ve>=30&&ve<=600))return erro('A velocidade fica entre 30 e 600 nós.');
+ erro('');document.activeElement.blur();if(voando)para();
+ const b=mod(p+declinacao(c[0],c[1],agora())-180);
+ Object.assign(e,{centro:val('centro'),fmt:cfmt,curva:lado,dist:val('dist').replace('.',','),alt:String(h),elev:String(el),vel:String(ve),ref:'agl',b,sel:b,sm:1});
+ for(const i of campos)$(i).value=e[i];
+ gira=sobe=0;$('config').hidden=true;pinta();
+ if(cena){cena.resize();camera()}else if(temChave())$('bLiga').click();else $('estado').textContent='Sem chave do Google: use o botão do Google Earth.';
+};
+$('bVolta').onclick=()=>{if(voando)para();$('config').hidden=false};
+pagina();
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let dispensou=false;try{dispensou=!!localStorage.semInstalar}catch{}
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const mostra=t=>{if(!app&&!dispensou){$('comoInst').textContent=t;$('instalar').hidden=false}};
-if(ios&&!app)$('girarInst').hidden=false;
 if(ios)mostra('Para usar como aplicativo: toque em Compartilhar no navegador e depois em Adicionar à Tela de Início.');
 let pede;addEventListener('beforeinstallprompt',v=>{v.preventDefault();pede=v;$('bInst').hidden=false;mostra('Use como aplicativo, com ícone na tela de início.')});
 $('bInst').onclick=async()=>{if(!pede)return;pede.prompt();await pede.userChoice;pede=null;$('instalar').hidden=true};
 $('bFecha').onclick=()=>{$('instalar').hidden=true;dispensou=true;try{localStorage.semInstalar=1}catch{}};
 addEventListener('appinstalled',()=>$('instalar').hidden=true);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.orbita={coord,calc,escreve,declinacao};
+window.orbita={coord,calc,escreve,declinacao,d3:()=>linha3d&&[linha3d.show,Cesium.Cartesian3.distance(cena.scene.camera.positionWC,pOrb)]};
 }
 </script></body></html>
