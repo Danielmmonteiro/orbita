@@ -83,7 +83,7 @@ button{background:none;color:var(--ink);border:1px solid var(--lin);padding:8px;
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <section aria-label="Órbita e setores">
- <svg id="mapa" viewBox="0 0 360 360" aria-label="Órbita vista de cima, norte magnético para cima. Toque num setor."></svg>
+ <svg id="mapa" viewBox="0 0 360 360" aria-label="Órbita vista de cima, norte magnético para cima. Toque num setor ou arraste a aeronave."></svg>
  <div class="dois proas">
   <label for="proa">Proa da aeronave <small>magnética</small><input id="proa" inputmode="numeric" maxlength="3" autocomplete="off"></label>
   <label for="proaC">Proa para o centro <small>magnética</small><input id="proaC" inputmode="numeric" maxlength="3" autocomplete="off"></label>
@@ -193,6 +193,7 @@ h1{font-size:22px;margin:0 0 10px}
 .barra p{flex:1;margin:0;font-size:13px;line-height:1.3}.barra button{min-height:40px;padding:4px 10px;font-size:14px}#bUsa{background:var(--orb);color:var(--on);border:0;font-weight:700}#bUsa:disabled{opacity:.4}
 .topo{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}.topo h1{margin:0}#bVolta,#bNova{min-height:40px;padding:4px 8px}
 #principais #bLinha{grid-column:1/-1}
+#mapa{cursor:grab;-webkit-user-select:none;user-select:none}
 </style>
 <script>
 {
@@ -301,6 +302,7 @@ function pinta(){
  <polygon id="cone" points="${x.toFixed(1)},${y.toFixed(1)} ${lado(-1)} ${lado(1)}" fill="var(--area)" clip-path="url(#cl)"/>
  <path d="M180 170v20M170 180h20" stroke="var(--ink)" stroke-width="3"/>`+
  A.map((t,i)=>{const[u,w]=P(i*45,154),[k,l]=P(i*45,120),s=i===perto,pt=s&&Math.abs(((b-i*45+540)%360)-180)<8;return`<g role="button" tabindex="0" data-i="${i}" aria-pressed="${s}" aria-label="Setor ${S[i]}"><circle cx="${u}" cy="${w}" r="24" fill="${s?'var(--orb)':'transparent'}"/><text x="${u}" y="${w}" fill="${s?'var(--on)':'var(--ink)'}">${t}</text>${pt?'':`<circle cx="${k}" cy="${l}" r="5" fill="var(--orb)"/>`}</g>`}).join('')+
+ `<line id="eixo" x1="180" y1="180" x2="${P(mag(e.sel),120)[0].toFixed(1)}" y2="${P(mag(e.sel),120)[1].toFixed(1)}" stroke="#ff6b6b" stroke-width="5" stroke-linecap="round"/>`+
  `<path id="av" d="M0-16 11 13 0 7-11 13Z" fill="var(--ink)" transform="translate(${x} ${y}) rotate(${proa})"/>`;
  $('erro').textContent=r.erro||'';$('abrir').hidden=!!r.erro;
  $('conta').innerHTML='';
@@ -338,11 +340,22 @@ for(const c of campos)$(c).addEventListener('input',()=>muda({[c]:$(c).value}));
 for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{const c=coord(e.centro),f=b.dataset.f;if(c){const t=escreve(c,f);$('centro').value=t;muda({fmt:f,centro:t})}else muda({fmt:f})};
 $('msl').onclick=()=>muda({ref:'msl'});$('agl').onclick=()=>muda({ref:'agl'});
 $('esq').onclick=()=>muda({curva:-1});$('dir').onclick=()=>muda({curva:1});
-const anda=k=>muda({b:mod(Math.round(mag(e.b)/45)*45+k*e.curva*45+dm())});
+const mover=b=>{if(voando)para();saiPerfil();gira=sobe=0;e.b=mod(b);pinta();if(cena)camera()};
+const anda=k=>mover(Math.round(mag(e.b)/45)*45+k*e.curva*45+dm());
 $('prox').onclick=()=>anda(1);$('ant').onclick=()=>anda(-1);
 const alvo=v=>v.target.closest('[data-i]');
-$('mapa').addEventListener('click',v=>{const g=alvo(v);if(g)muda({b:mod(g.dataset.i*45+dm())})});
-$('mapa').addEventListener('keydown',v=>{const g=alvo(v);if(g&&(v.key==='Enter'||v.key===' ')){v.preventDefault();const i=+g.dataset.i;muda({b:mod(i*45+dm())});$('mapa').querySelector(`[data-i="${i}"]`).focus()}});
+// ponto do toque no diagrama: ângulo a partir do centro e distância (raio da órbita = 120)
+const noMapa=(x,y)=>{const q=$('mapa').getBoundingClientRect(),v=$('mapa').viewBox.baseVal,k=Math.min(q.width/v.width,q.height/v.height),
+ px=v.x+(x-q.left-(q.width-v.width*k)/2)/k-180,py=v.y+(y-q.top-(q.height-v.height*k)/2)/k-180;
+ return{a:Math.atan2(px,-py)/R,d:Math.hypot(px,py)}};
+let arrasta=false;
+$('mapa').addEventListener('touchstart',v=>{const d=noMapa(v.touches[0].clientX,v.touches[0].clientY).d;if(d>70&&d<185)v.preventDefault()},{passive:false});
+$('mapa').addEventListener('pointerdown',v=>{const g=alvo(v),q=noMapa(v.clientX,v.clientY);
+ if(g){mover(g.dataset.i*45+dm());if(q.d>140)return}else if(q.d<70||q.d>185)return;
+ arrasta=true;$('mapa').setPointerCapture(v.pointerId);if(!g)mover(q.a+dm())});
+$('mapa').addEventListener('pointermove',v=>{if(arrasta)mover(noMapa(v.clientX,v.clientY).a+dm())});
+for(const n of['pointerup','pointercancel'])$('mapa').addEventListener(n,()=>arrasta=false);
+$('mapa').addEventListener('keydown',v=>{const g=alvo(v);if(g&&(v.key==='Enter'||v.key===' ')){v.preventDefault();const i=+g.dataset.i;mover(i*45+dm());$('mapa').querySelector(`[data-i="${i}"]`).focus()}});
 comeca();
 // ---- Voo na tela (só com chave do Google) ----
 const temChave=()=>(typeof CHAVE==='string'&&CHAVE)||$('chave').value.trim();
@@ -359,7 +372,7 @@ function camera(){
  sobe=Math.max(-89-(r.tilt-90),Math.min(20-(r.tilt-90),sobe));
  if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
  if(sobe)c.lookUp(sobe*R);
- $('vProa').textContent=tres(mag(r.proaC))+'M';$('rProa').value=Math.round(mod(mag(r.proaC)))%360;linha(r);linhaAr(r);if(r.c.join()!==manual)terreno(r.c);$('vZoom').textContent=br(60/fov,1)+'×';
+ $('vProa').textContent=tres(mag(e.sel+180))+'M';$('rProa').value=Math.round(mod(mag(e.sel+180)))%360;linha(r);linhaAr(r);if(r.c.join()!==manual)terreno(r.c);$('vZoom').textContent=br(60/fov,1)+'×';
  $('hud').textContent=`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
  cena.scene.requestRender();
 }
@@ -390,7 +403,7 @@ function toque(d){
  if(d.z){zoom=Math.max(0,Math.min(100,zoom+d.z*10));fov=60*Math.pow(1/15,zoom/100);camera()}
  else if(d.a){const base=e.ref==='msl'?num(e.elev)||0:0,h=Math.max(100,Math.min(45000,Math.round(((num(e.alt)||0)-base+ +d.a)/100)*100)),v=String(Math.round(base+h));$('alt').value=v;muda({alt:v})}
  else if(d.d){const v=String(Math.max(.1,Math.min(30,Math.round((num(e.dist)||0)*10+ +d.d)/10))).replace('.',',');$('dist').value=v;muda({dist:v})}
- else if(d.p){if(voando)para();muda({b:mod(Math.round(mag(e.b+180))+ +d.p+dm()-180)})}
+ else if(d.p){if(voando)para();muda({b:mod(Math.round(mag(e.sel+180))+ +d.p+dm()-180)})}
 }
 $('rProa').oninput=()=>{const v=+$('rProa').value;if(voando)para();muda({b:mod(v+dm()-180)})};
 $('rH').oninput=()=>{const v=String(Math.round((e.ref==='msl'?num(e.elev)||0:0)+ +$('rH').value));$('alt').value=v;muda({alt:v})};
