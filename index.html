@@ -148,7 +148,21 @@ h1{font-size:22px;margin:0 0 10px}
  <h1>Órbita</h1>
  <aside id="instalar" hidden><p id="comoInst"></p><div><button id="bInst" hidden>Instalar</button><button id="bFecha">Agora não</button></div></aside>
  <div class="fmt inteiro" role="group" aria-label="Tipo de coordenada"><button type="button" data-g="gms">GMS</button><button type="button" data-g="gmc">GMC</button><button type="button" data-g="mgrs">MGRS</button><button type="button" data-g="dec">Decimal</button></div>
- <label class="inteiro">Coordenada do centro <small id="cEx"></small><input id="c-centro" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
+ <div class="inteiro" id="masc">
+  <p class="tit">Coordenada do centro <small id="cEx"></small></p>
+  <div id="mGeo">
+   <div class="hemi"><button type="button" data-h="N">N</button><button type="button" data-h="S">S</button><input id="mLat" inputmode="numeric" aria-label="Latitude"></div>
+   <div class="hemi"><button type="button" data-h="E">E</button><button type="button" data-h="W">W</button><input id="mLon" inputmode="numeric" aria-label="Longitude"></div>
+  </div>
+  <div id="mGrid" hidden>
+   <label>Fuso e faixa<input id="mZona" maxlength="3" placeholder="23K" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+   <label>Quadrado<input id="mQuad" maxlength="2" placeholder="LP" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+   <label>Leste (E)<input id="mE" inputmode="numeric" maxlength="5" placeholder="28700"></label>
+   <label>Norte (N)<input id="mN" inputmode="numeric" maxlength="5" placeholder="96900"></label>
+  </div>
+  <button type="button" id="bColar" aria-pressed="false">Colar coordenada inteira</button>
+ </div>
+ <label class="inteiro" id="lColar" hidden>Coordenada completa<input id="c-centro" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
  <p class="inteiro" id="cLida" role="status"></p>
  <button type="button" data-l="-1" aria-pressed="false">Órbita à esquerda</button><button type="button" data-l="1" aria-pressed="false">Órbita à direita</button>
  <label>Proa para o centro <small>magnética</small><input id="c-proa" inputmode="numeric" maxlength="3"></label>
@@ -166,6 +180,12 @@ h1{font-size:22px;margin:0 0 10px}
 #config[hidden]{display:none}#fc{max-width:620px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;align-items:end}
 #fc .inteiro,#fc h1,#fc #instalar{grid-column:1/-1;margin:0}#fc input:focus{border-color:var(--orb)}#fc input{font-size:18px;font-weight:700}#cLida{font-size:14px;min-height:21px}#cErro{color:var(--orb);font-weight:700}#cErro:empty{display:none}label[hidden],button[hidden]{display:none!important}
 #bPronto{border:0;min-height:56px;font-size:20px}
+#masc{display:grid;gap:8px}#masc .tit{margin:0;font-weight:700;font-size:15px}#masc .tit small{font-weight:400}
+#mGeo{display:grid;gap:8px}#mGeo[hidden],#mGrid[hidden]{display:none}
+.hemi{display:grid;grid-template-columns:52px 52px minmax(0,1fr);gap:6px}.hemi button{font-weight:700;font-size:18px}.hemi input{margin:0}
+#fc .hemi button[aria-pressed=true]{background:var(--orb);color:var(--on);border-color:var(--orb)}
+#mGrid{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr;gap:6px;align-items:end}
+#bColar{min-height:36px;justify-self:start;padding:4px 10px;font-size:13px}
 .topo{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}.topo h1{margin:0}#bVolta,#bNova{min-height:40px;padding:4px 8px}
 </style>
 <script>
@@ -457,19 +477,61 @@ $('bLiga').onclick=async()=>{
 };
 // ---- Página 1: parâmetros (em branco a cada abertura) ----
 let lado=0,cfmt=e.fmt;
+// Máscara da coordenada: monta o texto em #c-centro
+let hLat='S',hLon='W',colar=false;
+const FMT={gmc:{la:[2,2,3],lo:[3,2,3],s:[' ','.'],min:[4,5],ex:['23 31.650','046 40.716']},
+ gms:{la:[2,2,2,1],lo:[3,2,2,1],s:[' ',' ','.'],min:[6,7],ex:['23 31 39.0','046 40 43.0']},
+ dec:{la:[2,5],lo:[3,5],s:['.'],min:[2,3],ex:['23.52750','046.67860']}};
+const digitos=t=>t.replace(/\D/g,'');
+function formata(d,g,sep){let out='',i=0;g.forEach((n,k)=>{const p=d.slice(i,i+n);i+=n;if(p)out+=(k?sep[k-1]:'')+p});return out}
+function monta(){
+ if(colar)return;
+ let t='';
+ if(cfmt==='mgrs'){
+  const z=$('mZona').value,q=$('mQuad').value,E=$('mE').value,N=$('mN').value;
+  if(/^\d{1,2}[C-HJ-NP-X]$/.test(z)&&q.length===2&&E.length&&E.length===N.length)t=`${z} ${q} ${E} ${N}`;
+ }else{
+  const F=FMT[cfmt],a=digitos($('mLat').value),o=digitos($('mLon').value);
+  if(a.length>=F.min[0]&&o.length>=F.min[1])t=hLat+$('mLat').value+' '+hLon+$('mLon').value;
+ }
+ $('c-centro').value=t;
+}
+// preenche a máscara a partir de uma coordenada já lida
+function enche(c){
+ if(!c)return;
+ if(cfmt==='mgrs'){const m=paraMgrs(c[0],c[1]);if(m){const p=m.split(' ');[$('mZona').value,$('mQuad').value,$('mE').value,$('mN').value]=p}return}
+ const F=FMT[cfmt];hLat=c[0]<0?'S':'N';hLon=c[1]<0?'W':'E';
+ if(cfmt==='dec'){$('mLat').value=Math.abs(c[0]).toFixed(5).padStart(8,'0');$('mLon').value=Math.abs(c[1]).toFixed(5).padStart(9,'0');return}
+ const m=escreve(c,cfmt).match(/^[NS](.+?) [EW](.+)$/);$('mLat').value=m[1];$('mLon').value=m[2];
+}
+const limpaMasc=()=>{for(const i of['mLat','mLon','mZona','mQuad','mE','mN'])$(i).value='';hLat='S';hLon='W'};
+for(const[i,k]of[['mLat','la'],['mLon','lo']])$(i).addEventListener('input',()=>{
+ const F=FMT[cfmt],max=F[k].reduce((x,y)=>x+y),d=digitos($(i).value).slice(0,max);$(i).value=formata(d,F[k],F.s);
+ monta();pagina();if(i==='mLat'&&d.length===max)$('mLon').focus();
+});
+$('mZona').addEventListener('input',()=>{const v=$('mZona').value.toUpperCase().replace(/[^0-9A-Z]/g,'');$('mZona').value=v;monta();pagina();if(/^\d{1,2}[A-Z]$/.test(v))$('mQuad').focus()});
+$('mQuad').addEventListener('input',()=>{const v=$('mQuad').value.toUpperCase().replace(/[^A-Z]/g,'');$('mQuad').value=v;monta();pagina();if(v.length===2)$('mE').focus()});
+for(const i of['mE','mN'])$(i).addEventListener('input',()=>{$(i).value=digitos($(i).value);monta();pagina();if(i==='mE'&&$(i).value.length===5)$('mN').focus()});
+for(const b of document.querySelectorAll('[data-h]'))b.onclick=()=>{const h=b.dataset.h;if(h==='N'||h==='S')hLat=h;else hLon=h;monta();pagina()};
+$('bColar').onclick=()=>{colar=!colar;if(!colar)enche(coord($('c-centro').value));pagina()};
 function pagina(){
  for(const b of document.querySelectorAll('[data-g]'))b.setAttribute('aria-pressed',b.dataset.g===cfmt);
  for(const b of document.querySelectorAll('[data-l]'))b.setAttribute('aria-pressed',+b.dataset.l===lado);
- $('cEx').textContent='ex.: '+escreve([-23.5275,-46.6786],cfmt);
+ const F=FMT[cfmt];
+ $('cEx').textContent=colar?'ex.: '+escreve([-23.5275,-46.6786],cfmt):'';
+ $('mGeo').hidden=colar||!F;$('mGrid').hidden=colar||!!F;$('lColar').hidden=!colar;
+ $('bColar').textContent=colar?'Voltar para a máscara':'Colar coordenada inteira';
+ if(F){$('mLat').placeholder=F.ex[0];$('mLon').placeholder=F.ex[1]}
+ for(const b of document.querySelectorAll('[data-h]'))b.setAttribute('aria-pressed',b.dataset.h===hLat||b.dataset.h===hLon);
  const t=$('c-centro').value,c=t.trim()&&coord(t);
  $('cLida').textContent=!t.trim()?'':c?'Lida: '+escreve(c,'gmc')+'. Confira.':/^\s*[A-HJ-NP-Z]{2}[\s\d]+$/i.test(t)?'No MGRS falta o fuso no começo, como 23K.':'Ainda não entendi esta coordenada.';
 }
-for(const b of document.querySelectorAll('[data-g]'))b.onclick=()=>{const c=coord($('c-centro').value);cfmt=b.dataset.g;if(c)$('c-centro').value=escreve(c,cfmt);pagina()};
+for(const b of document.querySelectorAll('[data-g]'))b.onclick=()=>{const c=coord($('c-centro').value);cfmt=b.dataset.g;limpaMasc();if(c){$('c-centro').value=escreve(c,cfmt);enche(c)}else if(!colar)$('c-centro').value='';pagina()};
 for(const b of document.querySelectorAll('[data-l]'))b.onclick=()=>{lado=+b.dataset.l;pagina()};
 $('c-centro').oninput=pagina;
 $('fc').onsubmit=v=>{
  v.preventDefault();
- const val=i=>$('c-'+i).value.trim(),n=i=>num(val(i).replace(/^(\d{1,2})\.(\d{3})$/,'$1$2')),erro=(t,i)=>{$('cErro').textContent=t;if(i){$('c-'+i).scrollIntoView({block:'center'});$('c-'+i).focus({preventScroll:true})}};
+ const val=i=>$('c-'+i).value.trim(),n=i=>num(val(i).replace(/^(\d{1,2})\.(\d{3})$/,'$1$2')),erro=(t,i)=>{$('cErro').textContent=t;if(i){const x=i==='centro'&&!colar?$(cfmt==='mgrs'?'mZona':'mLat'):$('c-'+i);x.scrollIntoView({block:'center'});x.focus({preventScroll:true})}};
  const c=coord(val('centro')),p=num(val('proa')),d=num(val('dist')),h=n('alt'),el=$('lElev').hidden?num(e.elev)||0:n('elev'),ve=val('vel')?n('vel'):200;
  if(!c)return erro('Confira a coordenada do centro.','centro');
  if(!lado)return erro('Escolha órbita à esquerda ou à direita.');
@@ -489,7 +551,7 @@ $('bVolta').onclick=()=>{if(voando)para();$('config').hidden=false};
 $('bNova').onclick=()=>{
  if(voando)para();
  for(const i of['centro','proa','dist','alt','elev','vel'])$('c-'+i).value='';
- lado=0;zoom=0;$('lElev').hidden=true;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;
+ lado=0;zoom=0;limpaMasc();colar=false;$('lElev').hidden=true;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;
 };
 pagina();
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
