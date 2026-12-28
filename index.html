@@ -21,7 +21,16 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 @media(min-width:820px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}h1{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><script src="chave.js"></script></head><body><main>
-<h1>Órbita</h1>
+<div id="quadro"><div id="tres"></div><button class="abrir" id="bLiga" hidden>Voar aqui na tela</button><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div>
+ <button id="bVoo2">Voar</button><button id="bCheia">Tela cheia</button>
+ <button id="bLinha" aria-pressed="true">Linha</button>
+ <div class="lado" id="cAlt"><span>Altura<b id="vAlt"></b><small id="vMsl"></small></span><input type="range" class="vert" id="rH" min="100" max="15000" step="100" aria-label="Altura sobre o ponto, em pés"></div>
+ <div class="lado" id="cDist"><span>Distância<b id="vDist"></b><small>&nbsp;</small></span><input type="range" class="vert" id="rD" min="0.1" max="10" step="0.1" aria-label="Distância em milhas náuticas"></div>
+ <div class="sobre" id="cZoom"><button data-z="-1" aria-label="Afastar">−</button><span>Zoom<b id="vZoom"></b></span><button data-z="1" aria-label="Aproximar">+</button></div>
+ <div class="sobre" id="cVista"><button id="bOlha">Olhar centro</button><button id="bSel">Voltar proa</button></div>
+ <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 1 grau">◀</button><label for="rProa"><span>Proa p/ centro <b id="vProa"></b></span><input type="range" id="rProa" min="0" max="359" step="1"></label><button data-p="1" aria-label="Mais 1 grau">▶</button></div>
+</div>
+<div id="painel"><h1>Órbita</h1>
 <style>
 #instalar{grid-column:1/-1;background:var(--area);padding:14px 16px;border-radius:4px}#instalar[hidden],#bInst[hidden]{display:none}#instalar p{margin:0 0 10px}#instalar div{display:flex;gap:8px;flex-wrap:wrap}#instalar button{padding:8px 16px}
 </style>
@@ -57,15 +66,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 #creditos{bottom:calc(4px + env(safe-area-inset-bottom))}
 @media(min-width:820px){#quadro{height:64vh}#voo{grid-template-columns:1fr 1fr;align-items:end}}
 </style>
-<div id="quadro" hidden><div id="tres"></div><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div>
- <button id="bVoo2">Voar</button><button id="bCheia">Tela cheia</button>
- <button id="bLinha" aria-pressed="true">Linha</button>
- <div class="lado" id="cAlt"><span>Altura<b id="vAlt"></b><small id="vMsl"></small></span><input type="range" class="vert" id="rH" min="100" max="15000" step="100" aria-label="Altura sobre o ponto, em pés"></div>
- <div class="lado" id="cDist"><span>Distância<b id="vDist"></b><small>&nbsp;</small></span><input type="range" class="vert" id="rD" min="0.1" max="10" step="0.1" aria-label="Distância em milhas náuticas"></div>
- <div class="sobre" id="cZoom"><button data-z="-1" aria-label="Afastar">−</button><span>Zoom<b id="vZoom"></b></span><button data-z="1" aria-label="Aproximar">+</button></div>
- <div class="sobre" id="cVista"><button id="bOlha">Olhar centro</button><button id="bSel">Voltar proa</button></div>
- <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 1 grau">◀</button><label for="rProa"><span>Proa p/ centro <b id="vProa"></b></span><input type="range" id="rProa" min="0" max="359" step="1"></label><button data-p="1" aria-label="Mais 1 grau">▶</button></div>
-</div>
+<div id="principais" hidden></div>
 <section id="voo" aria-label="Controles do voo" hidden>
  <div class="linha"><button id="bVoo" class="abrir">Voar</button><button id="bCentro">Centro</button><select id="ritmo" aria-label="Ritmo do voo"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
  <label for="rDist">Distância <output id="oDist"></output><input type="range" id="rDist" min="0.5" max="10" step="0.1"></label>
@@ -88,7 +89,6 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
   <label for="proaC">Proa para o centro <small>em graus</small><input id="proaC" inputmode="numeric" maxlength="3" autocomplete="off"></label>
  </div>
  <p id="erroP" role="alert"></p>
- <button class="abrir" id="bLiga" hidden>Voar aqui na tela</button>
  <a class="abrir" id="abrir" target="_blank" rel="noopener"></a>
  <div class="passo"><button id="ant">Setor anterior</button><button id="prox">Próximo setor</button></div>
 </section>
@@ -115,7 +115,26 @@ dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;pa
  <dl id="conta"></dl>
  <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas verdadeiras, sem vento. A altura do terreno (elevação) aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com altura aproximada.</p>
 <details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details>
-</section></main>
+</section></div></main>
+<div id="girar"><p><b>Vire o celular</b><br>O Órbita funciona deitado. Se a tela não girar, desligue o bloqueio de rotação.</p><p id="girarInst" hidden>Para instalar: toque em Compartilhar e depois em Adicionar à Tela de Início.</p></div>
+<style>
+html,body{height:100%;overflow:hidden}
+main{max-width:none;margin:0;padding:0;gap:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,30%);grid-template-rows:100%;height:100vh;height:100dvh}
+#quadro{grid-column:1;grid-row:1;position:relative;top:auto;height:100%;min-height:0}
+#painel{grid-column:2;grid-row:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) 10px;font-size:14px}
+h1{font-size:22px;margin:0 0 10px}
+#quadro>#bLiga{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;margin:0;padding:14px 24px}#quadro>#bLiga[hidden]{display:none}
+#quadro:not(.ativo)>#bCheia,#principais[hidden]{display:none}
+#principais{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;margin-bottom:10px}
+#principais .sobre,#principais .lado{grid-column:1/-1;position:static;transform:none;width:auto;top:auto;bottom:auto;pointer-events:auto;white-space:normal}
+#principais .lado{display:flex;flex-direction:column;align-items:stretch;gap:0;text-align:center}
+#principais span b,#principais span small{display:inline;margin-left:5px}
+#principais input[type=range]{width:100%;height:36px;min-height:36px;margin:0;padding:0;border:0;accent-color:var(--orb);touch-action:none}
+#principais #cZoom{justify-content:center}#principais #cZoom button{min-width:56px;font-size:20px}#principais #cVista button{flex:1;padding:4px}
+#mapa{max-width:300px}#voo{margin-bottom:10px}
+#girar{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);align-content:center;justify-items:center;text-align:center;padding:32px;font-size:18px}
+@media(orientation:portrait) and (max-width:820px){#girar{display:grid}}
+</style>
 <script>
 {
 const $=i=>document.getElementById(i),R=Math.PI/180;
@@ -316,8 +335,11 @@ for(const b of document.querySelectorAll('.sobre button')){
  b.addEventListener('click',v=>{if(!v.detail)toque(b.dataset)});
  b.addEventListener('contextmenu',v=>v.preventDefault());
 }
+const soltos=['bVoo2','bLinha','cProa','cAlt','cDist','cZoom','cVista'];
+function arruma(){const d=$('quadro').classList.contains('cheio')?$('quadro'):$('principais');for(const i of soltos)d.append($(i))}
+arruma();
 function cheia(sim){
- $('quadro').classList.toggle('cheio',sim);document.body.style.overflow=sim?'hidden':'';$('bCheia').textContent=sim?'Sair':'Tela cheia';
+ $('quadro').classList.toggle('cheio',sim);arruma();$('bCheia').textContent=sim?'Sair':'Tela cheia';
  if(cena){cena.resize();camera()}
 }
 $('bCheia').onclick=()=>cheia(!$('quadro').classList.contains('cheio'));
@@ -337,7 +359,7 @@ $('bLiga').onclick=async()=>{
   mapa=novo;w.scene.primitives.add(mapa);cena=w;let falhas=0;
   mapa.tileFailed.addEventListener(()=>{if(++falhas===5)$('estado').textContent='Parte da imagem não carregou. Feche e abra de novo.'});
   w.scene.postRender.addEventListener(()=>{if(mapa.tilesLoaded&&falhas<5)$('estado').textContent=''});
-  $('voo').hidden=false;pinta();camera();scrollTo(0,0);
+  $('voo').hidden=false;$('quadro').classList.add('ativo');$('principais').hidden=false;pinta();camera();scrollTo(0,0);
  }catch(x){
   $('estado').textContent=(x.statusCode===400||x.statusCode===403?'O Google recusou a chave.':x.statusCode===429?'O limite de voos de hoje acabou.':window.Cesium&&x.statusCode===undefined?'Este aparelho não conseguiu mostrar a vista 3D.':'Não consegui carregar. Confira a internet.')+' Use o botão do Google Earth.';
  }
@@ -347,6 +369,7 @@ const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone
 let dispensou=false;try{dispensou=!!localStorage.semInstalar}catch{}
 const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
 const mostra=t=>{if(!app&&!dispensou){$('comoInst').textContent=t;$('instalar').hidden=false}};
+if(ios&&!app)$('girarInst').hidden=false;
 if(ios)mostra('Para usar como aplicativo: toque em Compartilhar no navegador e depois em Adicionar à Tela de Início.');
 let pede;addEventListener('beforeinstallprompt',v=>{v.preventDefault();pede=v;$('bInst').hidden=false;mostra('Use como aplicativo, com ícone na tela de início.')});
 $('bInst').onclick=async()=>{if(!pede)return;pede.prompt();await pede.userChoice;pede=null;$('instalar').hidden=true};
