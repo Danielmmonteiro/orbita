@@ -90,8 +90,6 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
   <label for="proaC">Proa para o centro <small>magnética</small><input id="proaC" inputmode="numeric" maxlength="3" autocomplete="off"></label>
  </div>
  <p id="erroP" role="alert"></p>
- <a class="abrir" id="abrir" target="_blank" rel="noopener"></a>
- <div class="passo"><button id="ant">Setor anterior</button><button id="prox">Próximo setor</button></div>
 </section>
 <style>
 label{display:block;font-weight:700;font-size:15px}label small{font-weight:400;font-size:14px}
@@ -320,10 +318,9 @@ function pinta(){
  A.map((t,i)=>{const[u,w]=P(i*45,154),[k,l]=P(i*45,120),s=i===perto,pt=s&&Math.abs(((b-i*45+540)%360)-180)<8;return`<g role="button" tabindex="0" data-i="${i}" aria-pressed="${s}" aria-label="Setor ${S[i]}"><circle cx="${u}" cy="${w}" r="24" fill="${s?'var(--orb)':'transparent'}"/><text x="${u}" y="${w}" fill="${s?'var(--on)':'var(--ink)'}">${t}</text>${pt?'':`<circle cx="${k}" cy="${l}" r="5" fill="var(--orb)"/>`}</g>`}).join('')+
  `<line id="eixo" x1="180" y1="180" x2="${P(mag(e.sel),120)[0].toFixed(1)}" y2="${P(mag(e.sel),120)[1].toFixed(1)}" stroke="#ff6b6b" stroke-width="5" stroke-linecap="round"/>`+
  `<path id="av" d="M0-16 11 13 0 7-11 13Z" fill="var(--ink)" transform="translate(${x} ${y}) rotate(${proa})"/>`;
- $('erro').textContent=r.erro||'';$('abrir').hidden=!!r.erro;
+ $('erro').textContent=r.erro||'';
  $('conta').innerHTML='';
  if(!r.erro){
-  $('abrir').href=r.url;$('abrir').textContent='Abrir no Google Earth: setor '+S[perto]+', proa '+tres(b+180)+'M';
   const s=Math.round(r.volta);
   for(const[k,v]of[['Altura sobre o centro',br(r.h)+' '+U.H],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/U.d,DRONE?0:2)+' '+U.D],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°'],['Declinação magnética',br(Math.abs(dm()),1)+'° '+(dm()<0?'W':'E')]]){
    const a=document.createElement('dt'),d=document.createElement('dd');a.textContent=k;d.textContent=v;$('conta').append(a,d)}
@@ -359,8 +356,6 @@ $('msl').onclick=()=>muda({ref:'msl'});$('agl').onclick=()=>muda({ref:'agl'});
 $('bLado').onclick=()=>{saiPerfil();muda({curva:-e.curva})};
 $('esq').onclick=()=>muda({curva:-1});$('dir').onclick=()=>muda({curva:1});
 const mover=b=>{if(voando)para();saiPerfil();gira=sobe=0;e.b=mod(b);pinta();if(cena)camera()};
-const anda=k=>mover(Math.round(mag(e.b)/45)*45+k*e.curva*45+dm());
-$('prox').onclick=()=>anda(1);$('ant').onclick=()=>anda(-1);
 const alvo=v=>v.target.closest('[data-i]');
 // ponto do toque no diagrama: ângulo a partir do centro e distância (raio da órbita = 120)
 const noMapa=(x,y)=>{const q=$('mapa').getBoundingClientRect(),v=$('mapa').viewBox.baseVal;
@@ -562,7 +557,7 @@ $('bLiga').onclick=async()=>{
   w.scene.postRender.addEventListener(()=>{if(mapa.tilesLoaded&&falhas<5)$('estado').textContent=''});
   $('voo').hidden=false;$('quadro').classList.add('ativo');$('principais').hidden=false;pinta();camera();scrollTo(0,0);parte();
  }catch(x){
-  $('estado').textContent=(x.statusCode===400||x.statusCode===403?'O Google recusou a chave.':x.statusCode===429?'O limite de voos de hoje acabou.':window.Cesium&&x.statusCode===undefined?'Este aparelho não conseguiu mostrar a vista 3D.':'Não consegui carregar. Confira a internet.')+' Use o botão do Google Earth.';
+  $('estado').textContent=x.statusCode===400||x.statusCode===403?'O Google recusou a chave.':x.statusCode===429?'O limite de voos de hoje acabou.':window.Cesium&&x.statusCode===undefined?'Este aparelho não conseguiu mostrar a vista 3D.':'Não consegui carregar. Confira a internet.';
  }
  $('bLiga').disabled=false;botao();
 };
@@ -720,7 +715,7 @@ $('fc').onsubmit=v=>{
  Object.assign(e,{centro:val('centro'),fmt:cfmt,curva:lado,dist:String(d).replace('.',','),alt:String(h),elev:String(el),vel:String(ve),ref:'agl',b,sel:b,sm:1});
  for(const i of campos)$(i).value=e[i];
  pronto=true;perfil=false;fov=60*Math.pow(1/15,zoom/100);gira=sobe=0;$('config').hidden=true;pinta();
- if(cena){cena.resize();camera();parte()}else if(temChave())$('bLiga').click();else $('estado').textContent='Sem chave do Google: use o botão do Google Earth.';
+ if(cena){cena.resize();camera();parte()}else if(temChave())$('bLiga').click();else $('estado').textContent='Sem chave do Google: ative o voo na primeira tela.';
 };
 $('bVolta').onclick=()=>{if(voando)para();$('config').hidden=false};
 $('bNova').onclick=()=>{
