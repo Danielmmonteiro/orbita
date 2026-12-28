@@ -373,13 +373,20 @@ const lib=()=>carrega??=new Promise((sim,nao)=>{window.CESIUM_BASE_URL=V;const t
 function camera(){
  const r=calc();if(r.erro)return;
  const c=cena.scene.camera;c.frustum.fov=fov*R;
- c.lookAt(Cesium.Cartesian3.fromDegrees(...r.alvo),new Cesium.HeadingPitchRange(r.proaC*R,(r.tilt-90)*R,r.range));
+ // no perfil a câmera fica no través do começo da rampa: 90° com o eixo, na mesma distância e altura
+ let alvo=r.alvo,proaCam=r.proaC;
+ if(perfil){
+  const a=num(e.dist)*1852/6371000,la=r.c[0]*R,b=e.sel*R,la2=Math.asin(Math.sin(la)*Math.cos(a)+Math.cos(la)*Math.sin(a)*Math.cos(b)),
+   lo2=r.c[1]*R+Math.atan2(Math.sin(b)*Math.sin(a)*Math.cos(la),Math.cos(a)-Math.sin(la)*Math.sin(la2));
+  alvo=[lo2/R,la2/R,r.alvo[2]];proaCam=mod(e.sel+180-90*e.curva);
+ }
+ c.lookAt(Cesium.Cartesian3.fromDegrees(...alvo),new Cesium.HeadingPitchRange(proaCam*R,(r.tilt-90)*R,r.range));
  c.lookAtTransform(Cesium.Matrix4.IDENTITY);
  sobe=Math.max(-89-(r.tilt-90),Math.min(20-(r.tilt-90),sobe));
  if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
  if(sobe)c.lookUp(sobe*R);
  $('vProa').textContent=tres(mag(e.sel+180))+'M';$('rProa').value=Math.round(mod(mag(e.sel+180)))%360;linha(r);linhaAr(r);if(r.c.join()!==manual)terreno(r.c);$('vZoom').textContent=br(60/fov,1)+'×';
- $('hud').textContent=`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
+ $('hud').textContent=perfil?`Perfil, 90° com o eixo   Olhando ${tres(mag(proaCam))}M`:`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
  cena.scene.requestRender();
 }
 const rotulo=t=>$('bVoo').textContent=$('bVoo2').textContent=t;
@@ -415,17 +422,17 @@ function toque(d){
 $('rProa').oninput=()=>{const v=+$('rProa').value;if(voando)para();muda({b:mod(v+dm()-180)})};
 $('rH').oninput=()=>{const v=String(Math.round((e.ref==='msl'?num(e.elev)||0:0)+ +$('rH').value));$('alt').value=v;muda({alt:v})};
 $('rD').oninput=()=>{const v=String(+(+$('rD').value).toFixed(1)).replace('.',',');$('dist').value=v;muda({dist:v})};
-$('bOlha').onclick=()=>{gira=sobe=0;camera()};
+$('bOlha').onclick=()=>{saiPerfil();gira=sobe=0;camera()};
 $('bSel').onclick=()=>{if(voando)para();gira=sobe=0;muda({b:e.sel})};
-// perfil: ponto da órbita 90° antes do eixo, olhando para o começo da rampa
+// perfil: olhando para o começo da rampa, a 90° do eixo, do lado de 90° antes na curva
 function aponta(){
  const r=calc();if(r.erro)return;
  const t=cena.canvas,w=t.clientWidth,h=t.clientHeight,maior=Math.max(w,h),
-  baixo=r.h*.3048*Math.SQRT2/(num(e.dist)*1852);// tangente do ângulo até o centro, abaixo da rampa
+  baixo=r.h*.3048/(num(e.dist)*1852);// tangente do ângulo até o centro, abaixo da rampa
  const meio=Math.atan(baixo)/2; // o começo da rampa fica um pouco acima do meio da tela
  fov=Math.min(130,Math.max(60,2*Math.atan(1.15*Math.max(1.25*maior/w,1.4*Math.tan(meio)*maior/h)/1.15)/R));
  zoom=-100*Math.log(fov/60)/Math.log(15);
- gira=-45*e.curva;sobe=90-r.tilt-meio/R;camera();
+ gira=0;sobe=90-r.tilt-meio/R;camera();
 }
 $('bPerfil').onclick=()=>{
  if(!cena)return;if(voando)para();
