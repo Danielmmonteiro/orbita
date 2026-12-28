@@ -144,6 +144,14 @@ h1{font-size:22px;margin:0 0 10px}
 @media(orientation:portrait) and (max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:55% 45%}#painel{grid-column:1;grid-row:2}
 #quadro.cheio>#bVoo2{bottom:calc(96px + env(safe-area-inset-bottom))}#quadro.cheio>#cDist{bottom:calc(150px + env(safe-area-inset-bottom))}#quadro.cheio>#cAlt{bottom:calc(150px + env(safe-area-inset-bottom))}#quadro.cheio>#cVista{bottom:calc(150px + env(safe-area-inset-bottom))}}
 @media(orientation:landscape){#quadro.cheio>#cProa{right:calc(172px + env(safe-area-inset-right))}}
+
+@media(orientation:landscape) and (max-height:500px){
+#quadro{--me:max(11vw,calc(8px + env(safe-area-inset-left)));--md:max(11vw,calc(8px + env(safe-area-inset-right)))}
+#quadro #hud{left:var(--me)}#creditos{left:var(--me)}
+#quadro.cheio>#cAlt{left:var(--me)}#quadro.cheio>#cDist{right:var(--md)}
+#quadro.cheio>#cProa{left:calc(var(--me) + 76px);right:calc(var(--md) + 160px)}
+#quadro.cheio>#bHud{left:calc(var(--me) + 60px)}#quadro.cheio>#bCheia{right:var(--md)}#quadro.cheio>#bVoo2{right:var(--md)}
+}
 </style>
 <div id="escolha" hidden><div id="lmapa"></div>
  <div class="barra"><button type="button" id="bCamada">Ruas</button><p id="pEscolha">Aproxime e toque no ponto.</p><button type="button" id="bFecha">Cancelar</button><button type="button" id="bUsa" disabled>Usar este ponto</button></div></div>
@@ -317,7 +325,7 @@ function pinta(){
  try{localStorage.orbita=JSON.stringify(e)}catch{}
 }
 let perfil=false;
-function saiPerfil(){if(perfil){perfil=false;gira=sobe=0;fov=60*Math.pow(1/15,zoom/100)}}
+function saiPerfil(){if(perfil){perfil=false;gira=sobe=zoom=0;fov=60}}
 const muda=o=>{Object.assign(e,o);if('b'in o){e.sel=o.b;saiPerfil()}$('erroP').textContent='';pinta();if(cena)camera()};
 function comeca(d){
  let g={};try{g=JSON.parse(localStorage.orbita||'{}')}catch{}
@@ -399,7 +407,7 @@ for(const i of['proa','proaC'])$(i).addEventListener('focus',()=>{if(voando)para
 $('bCentro').onclick=()=>{gira=sobe=0;camera()};
 $('rDist').oninput=()=>{const v=$('rDist').value.replace('.',',');$('dist').value=v;muda({dist:v})};
 function toque(d){
- if(d.z){zoom=Math.max(0,Math.min(100,zoom+d.z*10));fov=60*Math.pow(1/15,zoom/100);camera()}
+ if(d.z){let z=Math.max(Math.min(-25.6,zoom),Math.min(100,zoom+d.z*10));if((zoom<0&&z>0)||(zoom>0&&z<0))z=0;zoom=z;fov=60*Math.pow(1/15,zoom/100);camera()}
  else if(d.a){const base=e.ref==='msl'?num(e.elev)||0:0,h=Math.max(100,Math.min(45000,Math.round(((num(e.alt)||0)-base+ +d.a)/100)*100)),v=String(Math.round(base+h));$('alt').value=v;muda({alt:v})}
  else if(d.d){const v=String(Math.max(.1,Math.min(30,Math.round((num(e.dist)||0)*10+ +d.d)/10))).replace('.',',');$('dist').value=v;muda({dist:v})}
  else if(d.p){if(voando)para();muda({b:mod(Math.round(mag(e.sel+180))+ +d.p+dm()-180)})}
@@ -409,13 +417,19 @@ $('rH').oninput=()=>{const v=String(Math.round((e.ref==='msl'?num(e.elev)||0:0)+
 $('rD').oninput=()=>{const v=String(+(+$('rD').value).toFixed(1)).replace('.',',');$('dist').value=v;muda({dist:v})};
 $('bOlha').onclick=()=>{gira=sobe=0;camera()};
 $('bSel').onclick=()=>{if(voando)para();gira=sobe=0;muda({b:e.sel})};
-// perfil: ponto da órbita 90° antes do eixo, olhando entre o centro e o começo do eixo
+// perfil: ponto da órbita 90° antes do eixo, olhando para o começo da rampa
+function aponta(){
+ const r=calc();if(r.erro)return;
+ const t=cena.canvas,w=t.clientWidth,h=t.clientHeight,maior=Math.max(w,h),
+  baixo=r.h*.3048*Math.SQRT2/(num(e.dist)*1852);// tangente do ângulo até o centro, abaixo da rampa
+ const meio=Math.atan(baixo)/2; // o começo da rampa fica um pouco acima do meio da tela
+ fov=Math.min(130,Math.max(60,2*Math.atan(1.15*Math.max(1.25*maior/w,1.4*Math.tan(meio)*maior/h)/1.15)/R));
+ zoom=-100*Math.log(fov/60)/Math.log(15);
+ gira=-45*e.curva;sobe=90-r.tilt-meio/R;camera();
+}
 $('bPerfil').onclick=()=>{
  if(!cena)return;if(voando)para();
- perfil=true;zoom=0;sobe=0;
- const t=cena.canvas,abre=2*Math.atan(Math.tan(29*R)*Math.max(1,t.clientHeight/t.clientWidth))/R;
- fov=Math.max(60,abre);gira=-22.5*e.curva;
- e.b=mod(e.sel-90*e.curva);pinta();camera();
+ perfil=true;e.b=mod(e.sel-90*e.curva);pinta();aponta();
 };
 // linha no chão: do ponto da órbita na proa escolhida até o centro
 let lido='',espera=0,manual='';
@@ -492,7 +506,7 @@ function arruma(){const d=$('quadro').classList.contains('cheio')?$('quadro'):$(
 arruma();
 function cheia(sim){
  $('quadro').classList.toggle('cheio',sim);arruma();$('bCheia').textContent=sim?'Sair':'Tela cheia';
- if(cena){cena.resize();camera()}
+ if(cena){cena.resize();perfil?aponta():camera()}
 }
 $('bHud').onclick=()=>{const v=$('quadro').classList.toggle('limpo');$('bHud').textContent=v?'Mostrar':'Ocultar';$('bHud').setAttribute('aria-pressed',v)};
 $('bCheia').onclick=()=>cheia(!$('quadro').classList.contains('cheio'));
