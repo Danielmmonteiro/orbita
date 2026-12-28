@@ -22,10 +22,10 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style><script src="chave.js"></script></head><body><main>
 <div id="quadro"><div id="tres"></div><button class="abrir" id="bLiga" hidden>Voar aqui na tela</button><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div>
- <button id="bVoo2">Voar</button><button id="bCheia">Tela cheia</button>
+ <button id="bVoo2">Voar</button><button id="bCheia">Tela cheia</button><button id="bHud" aria-pressed="false">Ocultar</button>
  <button id="bLinha" aria-pressed="true">Linha</button>
- <div class="lado" id="cAlt"><span>Altura<b id="vAlt"></b><small id="vMsl"></small></span><input type="range" class="vert" id="rH" min="100" max="15000" step="100" aria-label="Altura sobre o ponto, em pés"></div>
- <div class="lado" id="cDist"><span>Distância<b id="vDist"></b><small>&nbsp;</small></span><input type="range" class="vert" id="rD" min="0.1" max="10" step="0.1" aria-label="Distância em milhas náuticas"></div>
+ <div class="lado" id="cAlt"><span>Altura<b id="vAlt"></b></span><button class="mais" data-a="100" aria-label="Subir 100 pés"></button><input type="range" class="vert" id="rH" min="100" max="15000" step="100" aria-label="Altura sobre o ponto, em pés"><button class="menos" data-a="-100" aria-label="Descer 100 pés"></button></div>
+ <div class="lado" id="cDist"><span>Distância<b id="vDist"></b></span><button class="mais" data-d="1" aria-label="Mais 0,1 milha"></button><input type="range" class="vert" id="rD" min="0.1" max="10" step="0.1" aria-label="Distância em milhas náuticas"><button class="menos" data-d="-1" aria-label="Menos 0,1 milha"></button></div>
  <div class="sobre" id="cZoom"><button data-z="-1" aria-label="Afastar">−</button><span>Zoom<b id="vZoom"></b></span><button data-z="1" aria-label="Aproximar">+</button></div>
  <div class="sobre" id="cVista"><button id="bOlha">Olhar centro</button><button id="bSel">Voltar proa</button></div>
  <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 1 grau">◀</button><label for="rProa"><span>Proa p/ centro <b id="vProa"></b></span><input type="range" id="rProa" min="0" max="359" step="1"></label><button data-p="1" aria-label="Mais 1 grau">▶</button></div>
@@ -46,7 +46,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 #ativa{margin-top:14px}summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:700}
 #bVoo{display:none}#voo .linha{grid-template-columns:1fr}
 .sobre{position:absolute;z-index:1;display:flex;align-items:center;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
-#quadro .sobre button,#quadro>button{min-width:44px;min-height:44px;padding:4px 10px;background:rgba(5,14,7,.68);color:var(--orb);border:1px solid var(--orb);border-radius:6px;font-weight:700;font-size:20px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#quadro .sobre button,#quadro .lado button,#quadro>button{min-width:44px;min-height:44px;padding:4px 10px;background:rgba(5,14,7,.68);color:var(--orb);border:1px solid var(--orb);border-radius:6px;font-weight:700;font-size:20px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .sobre span,.lado span{font-weight:700;font-size:12px;line-height:1.25;text-align:center;color:var(--orb);text-shadow:0 0 4px #000,0 0 4px #000}.sobre b,.lado b{display:block;font-size:15px}.sobre small,.lado small{display:block;font-size:11px;font-weight:400}
 .lado{position:absolute;z-index:1;display:flex;align-items:center;gap:6px;flex-direction:column;justify-content:flex-end;top:calc(84px + env(safe-area-inset-top));bottom:calc(96px + env(safe-area-inset-bottom));width:72px;pointer-events:none}.lado>*{pointer-events:auto}
 #cAlt{left:calc(4px + env(safe-area-inset-left))}#cDist{right:calc(4px + env(safe-area-inset-right))}#quadro .lado button{flex:none}
@@ -85,8 +85,8 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 <section aria-label="Órbita e setores">
  <svg id="mapa" viewBox="0 0 360 360" aria-label="Órbita vista de cima, norte para cima. Toque num setor."></svg>
  <div class="dois proas">
-  <label for="proa">Proa da aeronave <small>em graus</small><input id="proa" inputmode="numeric" maxlength="3" autocomplete="off"></label>
-  <label for="proaC">Proa para o centro <small>em graus</small><input id="proaC" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+  <label for="proa">Proa da aeronave <small>magnética</small><input id="proa" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+  <label for="proaC">Proa para o centro <small>magnética</small><input id="proaC" inputmode="numeric" maxlength="3" autocomplete="off"></label>
  </div>
  <p id="erroP" role="alert"></p>
  <a class="abrir" id="abrir" target="_blank" rel="noopener"></a>
@@ -113,7 +113,7 @@ dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;pa
  </div>
  <p id="erro" role="alert"></p>
  <dl id="conta"></dl>
- <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas verdadeiras, sem vento. A altura do terreno (elevação) aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com altura aproximada.</p>
+ <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas magnéticas (modelo WMM2025), sem vento. Os setores N, S, L e O seguem o norte verdadeiro. A altura do terreno (elevação) aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com altura aproximada.</p>
 <details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details>
 </section></div></main>
 <div id="girar"><p><b>Vire o celular</b><br>O Órbita funciona deitado. Se a tela não girar, desligue o bloqueio de rotação.</p><p id="girarInst" hidden>Para instalar: toque em Compartilhar e depois em Adicionar à Tela de Início.</p></div>
@@ -132,6 +132,15 @@ h1{font-size:22px;margin:0 0 10px}
 #principais input[type=range]{width:100%;height:36px;min-height:36px;margin:0;padding:0;border:0;accent-color:var(--orb);touch-action:none}
 #principais #cZoom{justify-content:center}#principais #cZoom button{min-width:56px;font-size:20px}#principais #cVista button{flex:1;padding:4px}
 #mapa{max-width:300px}#voo{margin-bottom:10px}
+.mais::before{content:'▲'}.menos::before{content:'▼'}
+#principais .lado{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:0 4px;align-items:center}#principais .lado span{grid-column:1/-1}
+#principais .lado .menos{grid-column:1;grid-row:2}#principais .lado input{grid-column:2;grid-row:2}#principais .lado .mais{grid-column:3;grid-row:2}
+#principais .lado button{min-width:0;padding:0}#principais .mais::before{content:'▶'}#principais .menos::before{content:'◀'}
+#quadro>#bHud{position:absolute;z-index:1;right:calc(8px + env(safe-area-inset-right));top:calc(86px + env(safe-area-inset-top));font-size:14px}
+#quadro:not(.ativo)>#bHud{display:none}
+#quadro.cheio>#bHud{right:auto;left:calc(68px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top))}
+#quadro.limpo>.sobre,#quadro.limpo>.lado,#quadro.limpo>#hud,#quadro.limpo>#bVoo2,#quadro.limpo>#bLinha{display:none}
+#quadro.limpo>#bCheia,#quadro.limpo>#bHud{opacity:.55}
 #girar{display:none;position:fixed;inset:0;z-index:50;background:var(--bg);align-content:center;justify-items:center;text-align:center;padding:32px;font-size:18px}
 @media(orientation:portrait) and (max-width:820px){#girar{display:grid}}
 </style>
@@ -200,6 +209,26 @@ function coord(t){
 const ok=(a,o)=>Math.abs(a)<=85&&Math.abs(o)<=180?[a,o]:null;
 const mod=x=>((x%360)+360)%360,tres=x=>String(Math.round(mod(x))||360).padStart(3,'0')+'°';
 const br=(x,d=0)=>x.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d});
+// Declinação magnética (World Magnetic Model WMM2025, NOAA/BGS), válida até 2030
+const WMM=[[-29351.8,0,12,0],[-1410.8,4545.4,9.7,-21.5],[-2556.6,0,-11.6,0],[2951.1,-3133.6,-5.2,-27.7],[1649.3,-815.1,-8,-12.1],[1361,0,-1.3,0],[-2404.1,-56.6,-4.2,4],[1243.8,237.5,0.4,-0.3],[453.6,-549.5,-15.6,-4.1],[895,0,-1.6,0],[799.5,278.6,-2.4,-1.1],[55.7,-133.9,-6,4.1],[-281.1,212,5.6,1.6],[12.1,-375.6,-7,-4.4],[-233.2,0,0.6,0],[368.9,45.4,1.4,-0.5],[187.2,220.2,0,2.2],[-138.7,-122.9,0.6,0.4],[-142,43,2.2,1.7],[20.9,106.1,0.9,1.9],[64.4,0,-0.2,0],[63.8,-18.4,-0.4,0.3],[76.9,16.8,0.9,-1.6],[-115.7,48.8,1.2,-0.4],[-40.9,-59.8,-0.9,0.9],[14.9,10.9,0.3,0.7],[-60.7,72.7,0.9,0.9],[79.5,0,-0,0],[-77,-48.9,-0.1,0.6],[-8.8,-14.4,-0.1,0.5],[59.3,-1,0.5,-0.8],[15.8,23.4,-0.1,0],[2.5,-7.4,-0.8,-1],[-11.1,-25.1,-0.8,0.6],[14.2,-2.3,0.8,-0.2],[23.2,0,-0.1,0],[10.8,7.1,0.2,-0.2],[-17.5,-12.6,0,0.5],[2,11.4,0.5,-0.4],[-21.7,-9.7,-0.1,0.4],[16.9,12.7,0.3,-0.5],[15,0.7,0.2,-0.6],[-16.8,-5.2,-0,0.3],[0.9,3.9,0.2,0.2],[4.6,0,-0,0],[7.8,-24.8,-0.1,-0.3],[3,12.2,0.1,0.3],[-0.2,8.3,0.3,-0.3],[-2.5,-3.3,-0.3,0.3],[-13.1,-5.2,0,0.2],[2.4,7.2,0.3,-0.1],[8.6,-0.6,-0.1,-0.2],[-8.7,0.8,0.1,0.4],[-12.9,10,-0.1,0.1],[-1.3,0,0.1,0],[-6.4,3.3,0,0],[0.2,0,0.1,-0],[2,2.4,0.1,-0.2],[-1,5.3,-0,0.1],[-0.6,-9.1,-0.3,-0.1],[-0.9,0.4,0,0.1],[1.5,-4.2,-0.1,0],[0.9,-3.8,-0.1,-0.1],[-2.7,0.9,-0,0.2],[-3.9,-9.1,-0,-0],[2.9,0,0,0],[-1.5,0,-0,-0],[-2.5,2.9,0,0.1],[2.4,-0.6,0,-0],[-0.6,0.2,0,0.1],[-0.1,0.5,-0.1,-0],[-0.6,-0.3,0,-0],[-0.1,-1.2,-0,0.1],[1.1,-1.7,-0.1,-0],[-1,-2.9,-0.1,0],[-0.2,-1.8,-0.1,0],[2.6,-2.3,-0.1,0],[-2,0,0,0],[-0.2,-1.3,0,-0],[0.3,0.7,-0,0],[1.2,1,-0,-0.1],[-1.3,-1.4,-0,0.1],[0.6,-0,-0,-0],[0.6,0.6,0.1,-0],[0.5,-0.1,-0,-0],[-0.1,0.8,0,0],[-0.4,0.1,0,-0],[-0.2,-1,-0.1,-0],[-1.3,0.1,-0,0],[-0.7,0.2,-0.1,-0.1]];
+function declinacao(la,lo,ano){
+ const f=la*R,l=lo*R,e2=.00669437999014,Rc=6378137/Math.sqrt(1-e2*Math.sin(f)**2),p=Rc*Math.cos(f),z=Rc*(1-e2)*Math.sin(f),rr=Math.hypot(p,z),fc=Math.asin(z/rr),x=Math.sin(fc),c=Math.cos(fc),P=[[1]],D=[[0]],t=ano-2025;
+ let X=0,Y=0,Z=0,i=0;
+ for(let n=1;n<=12;n++){P[n]=[];D[n]=[];const q=(6371200/rr)**(n+2);
+  for(let m=0;m<=n;m++){
+   if(m===n){const k=n===1?1:Math.sqrt((2*n-1)/(2*n));P[n][n]=k*c*P[n-1][n-1];D[n][n]=k*(c*D[n-1][n-1]-x*P[n-1][n-1])}
+   else{const a=Math.sqrt((n-1)**2-m*m)||0,b=Math.sqrt(n*n-m*m),P2=m<=n-2?P[n-2][m]:0,D2=m<=n-2?D[n-2][m]:0;
+    P[n][m]=((2*n-1)*x*P[n-1][m]-a*P2)/b;D[n][m]=((2*n-1)*(c*P[n-1][m]+x*D[n-1][m])-a*D2)/b}
+   const[g0,h0,gd,hd]=WMM[i++],g=g0+t*gd,h=h0+t*hd,k=g*Math.cos(m*l)+h*Math.sin(m*l);
+   X-=q*k*D[n][m];Y+=q*m*(g*Math.sin(m*l)-h*Math.cos(m*l))*P[n][m]/c;Z-=(n+1)*q*k*P[n][m];
+  }}
+ return Math.atan2(Y,X*Math.cos(fc-f)-Z*Math.sin(fc-f))/R;
+}
+const agora=()=>{const d=new Date(),a=d.getFullYear();return a+(d-new Date(a,0,1))/31557600000};
+let dmv=[null,0];
+// declinação no centro atual (graus, leste positivo); proa magnética = verdadeira - declinação
+function dm(){const c=coord(e.centro);if(c){const k=c.join();if(k!==dmv[0])dmv=[k,declinacao(c[0],c[1],agora())]}return dmv[1]}
+const mag=x=>x-dm();
 function calc(){
  const c=coord(e.centro),d=num(e.dist),el=num(e.elev),al=num(e.alt),v=num(e.vel);
  if(!c)return{erro:'Não entendi a coordenada do centro.'};
@@ -226,16 +255,16 @@ function pinta(){
  $('erro').textContent=r.erro||'';$('abrir').hidden=!!r.erro;
  $('conta').innerHTML='';
  if(!r.erro){
-  $('abrir').href=r.url;$('abrir').textContent='Abrir no Google Earth: setor '+S[perto]+', proa '+tres(b+180);
+  $('abrir').href=r.url;$('abrir').textContent='Abrir no Google Earth: setor '+S[perto]+', proa '+tres(mag(b+180))+'M';
   const s=Math.round(r.volta);
-  for(const[k,v]of[['Altura sobre o centro',br(r.h)+' ft'],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/1852,2)+' NM'],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°']]){
+  for(const[k,v]of[['Altura sobre o centro',br(r.h)+' ft'],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/1852,2)+' NM'],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°'],['Declinação magnética',br(Math.abs(dm()),1)+'° '+(dm()<0?'W':'E')]]){
    const a=document.createElement('dt'),d=document.createElement('dd');a.textContent=k;d.textContent=v;$('conta').append(a,d)}
  }
  for(const b of document.querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',b.dataset.f===e.fmt);
  $('exemplo').textContent='ex.: '+escreve([-23.5275,-46.6786],e.fmt);
  for(const[i,v]of[['msl',e.ref==='msl'],['agl',e.ref==='agl'],['esq',e.curva<0],['dir',e.curva>0]])$(i).setAttribute('aria-pressed',v);
- for(const[i,v]of[['proa',proa],['proaC',b+180]])if(document.activeElement!==$(i)||!digitando)$(i).value=tres(v).slice(0,3);
- if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' NM';$('vDist').textContent=br(num(e.dist)||0,1)+' NM';$('rD').max=Math.max(10,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(15000,Math.ceil(r.h/100)*100);$('rH').value=Math.round(r.h/100)*100}$('vAlt').textContent=r.erro?'--':br(r.h)+' ft';$('vMsl').textContent=r.erro?'':'MSL '+br(e.ref==='msl'?num(e.alt):num(e.alt)+num(e.elev))}
+ for(const[i,v]of[['proa',mag(proa)],['proaC',mag(b+180)]])if(document.activeElement!==$(i)||!digitando)$(i).value=tres(v).slice(0,3);
+ if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' NM';$('vDist').textContent=br(num(e.dist)||0,1)+' NM';$('rD').max=Math.max(10,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(15000,Math.ceil(r.h/100)*100);$('rH').value=Math.round(r.h/100)*100}$('vAlt').textContent=r.erro?'--':br(r.h)+' ft'}
  try{localStorage.orbita=JSON.stringify(e)}catch{}
 }
 const muda=o=>{Object.assign(e,o);if('b'in o)e.sel=o.b;$('erroP').textContent='';pinta();if(cena)camera()};
@@ -246,7 +275,7 @@ function comeca(d){
  e.sel=e.b;
  for(const c of campos)$(c).value=e[c];pinta();
 }
-for(const[i,f]of[['proa',v=>v-90*e.curva],['proaC',v=>v-180]]){
+for(const[i,f]of[['proa',v=>v+dm()-90*e.curva],['proaC',v=>v+dm()-180]]){
  $(i).addEventListener('input',()=>{const v=num($(i).value);digitando=true;
   if(v>=0&&v<=360)muda({b:mod(f(v))});else $('erroP').textContent='Digite uma proa de 0 a 360.';digitando=false});
  $(i).addEventListener('blur',()=>{$('erroP').textContent='';pinta()});
@@ -276,8 +305,8 @@ function camera(){
  sobe=Math.max(-89-(r.tilt-90),Math.min(20-(r.tilt-90),sobe));
  if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
  if(sobe)c.lookUp(sobe*R);
- $('vProa').textContent=tres(r.proaC);$('rProa').value=Math.round(mod(r.proaC))%360;linha(r);$('vZoom').textContent=br(60/fov,1)+'×';
- $('hud').textContent=`${S[Math.round(e.b/45)%8]}   Proa ${tres(r.proa)}`;
+ $('vProa').textContent=tres(mag(r.proaC))+'M';$('rProa').value=Math.round(mod(mag(r.proaC)))%360;linha(r);$('vZoom').textContent=br(60/fov,1)+'×';
+ $('hud').textContent=`${S[Math.round(e.b/45)%8]}   Proa ${tres(mag(r.proa))}M`;
  cena.scene.requestRender();
 }
 const rotulo=t=>$('bVoo').textContent=$('bVoo2').textContent=t;
@@ -294,7 +323,7 @@ function passo(t){
  else if(t-pint>100){pint=t;
   const x=180+120*Math.sin(e.b*R),y=180-120*Math.cos(e.b*R),k=d=>{const a=(e.b+180+d*30)*R;return(x+230*Math.sin(a))+','+(y-230*Math.cos(a))};
   $('av').setAttribute('transform',`translate(${x} ${y}) rotate(${r.proa})`);$('cone').setAttribute('points',`${x},${y} ${k(-1)} ${k(1)}`);
-  $('proa').value=tres(r.proa).slice(0,3);$('proaC').value=tres(r.proaC).slice(0,3)}
+  $('proa').value=tres(mag(r.proa)).slice(0,3);$('proaC').value=tres(mag(r.proaC)).slice(0,3)}
  requestAnimationFrame(passo);
 }
 $('bVoo').onclick=()=>{if(voando)return para();voando=true;rotulo('Parar');ult=performance.now();requestAnimationFrame(passo)};
@@ -307,9 +336,9 @@ function toque(d){
  if(d.z){zoom=Math.max(0,Math.min(100,zoom+d.z*10));fov=60*Math.pow(1/15,zoom/100);camera()}
  else if(d.a){const base=e.ref==='msl'?num(e.elev)||0:0,h=Math.max(100,Math.min(45000,Math.round(((num(e.alt)||0)-base+ +d.a)/100)*100)),v=String(Math.round(base+h));$('alt').value=v;muda({alt:v})}
  else if(d.d){const v=String(Math.max(.1,Math.min(30,Math.round((num(e.dist)||0)*10+ +d.d)/10))).replace('.',',');$('dist').value=v;muda({dist:v})}
- else if(d.p){if(voando)para();muda({b:mod(Math.round(e.b+180)+ +d.p-180)})}
+ else if(d.p){if(voando)para();muda({b:mod(Math.round(mag(e.b+180))+ +d.p+dm()-180)})}
 }
-$('rProa').oninput=()=>{const v=+$('rProa').value;if(voando)para();muda({b:mod(v-180)})};
+$('rProa').oninput=()=>{const v=+$('rProa').value;if(voando)para();muda({b:mod(v+dm()-180)})};
 $('rH').oninput=()=>{const v=String(Math.round((e.ref==='msl'?num(e.elev)||0:0)+ +$('rH').value));$('alt').value=v;muda({alt:v})};
 $('rD').oninput=()=>{const v=String(+(+$('rD').value).toFixed(1)).replace('.',',');$('dist').value=v;muda({dist:v})};
 $('bOlha').onclick=()=>{gira=sobe=0;camera()};
@@ -329,7 +358,7 @@ function linha(r){
 }
 $('bLinha').onclick=()=>{linhaOn=!linhaOn;$('bLinha').setAttribute('aria-pressed',linhaOn);camera()};
 let rep=0,rep2=0;const solta=()=>{clearTimeout(rep);clearInterval(rep2)};
-for(const b of document.querySelectorAll('.sobre button')){
+for(const b of document.querySelectorAll('.sobre button,.lado button')){
  b.addEventListener('pointerdown',v=>{v.preventDefault();solta();toque(b.dataset);rep=setTimeout(()=>rep2=setInterval(()=>toque(b.dataset),160),450)});
  for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,solta);
  b.addEventListener('click',v=>{if(!v.detail)toque(b.dataset)});
@@ -342,6 +371,7 @@ function cheia(sim){
  $('quadro').classList.toggle('cheio',sim);arruma();$('bCheia').textContent=sim?'Sair':'Tela cheia';
  if(cena){cena.resize();camera()}
 }
+$('bHud').onclick=()=>{const v=$('quadro').classList.toggle('limpo');$('bHud').textContent=v?'Mostrar':'Ocultar';$('bHud').setAttribute('aria-pressed',v)};
 $('bCheia').onclick=()=>cheia(!$('quadro').classList.contains('cheio'));
 document.addEventListener('keydown',v=>{if(v.key==='Escape')cheia(false)});
 let dedo=null;const T=$('tres');
@@ -376,6 +406,6 @@ $('bInst').onclick=async()=>{if(!pede)return;pede.prompt();await pede.userChoice
 $('bFecha').onclick=()=>{$('instalar').hidden=true;dispensou=true;try{localStorage.semInstalar=1}catch{}};
 addEventListener('appinstalled',()=>$('instalar').hidden=true);
 if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.orbita={coord,calc,escreve};
+window.orbita={coord,calc,escreve,declinacao};
 }
 </script></body></html>
