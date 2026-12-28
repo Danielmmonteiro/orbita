@@ -146,7 +146,7 @@ h1{font-size:22px;margin:0 0 10px}
 #rosa #rv{fill:#fff;font-size:13px;paint-order:stroke;stroke:#000;stroke-width:3px}
 #quadro.cheio>#cProa{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(300px,66vw)}
 /* celular: sempre no desenho deitado */
-.paisagem #quadro{--me:max(calc(var(--W) * .11),calc(8px + var(--sl)));--md:max(calc(var(--W) * .11),calc(8px + var(--sr)))}
+.paisagem #quadro{--me:max(14px,calc(4px + var(--sl)));--md:max(14px,calc(4px + var(--sr)))}
 .paisagem #quadro #hud,.paisagem #creditos{left:var(--me)}
 .paisagem #quadro>#rosa{left:var(--me)}
 .paisagem #quadro.cheio>#rosa{left:auto;right:calc(var(--md) + 78px);top:calc(34px + var(--st))}
@@ -154,6 +154,34 @@ h1{font-size:22px;margin:0 0 10px}
 .paisagem #quadro.cheio>#bHud{left:calc(var(--me) + 60px)}.paisagem #quadro.cheio>#bCheia{right:var(--md)}
 .paisagem #quadro.cheio>#bVoo2,.paisagem #quadro.cheio>#bLado{right:calc(var(--md) + 78px)}
 .paisagem #quadro.cheio>#cProa{left:calc(var(--me) + 76px)!important;transform:none;width:min(270px,34%)}
+/* vistas (centro, eixo, perfil) sobre o mapa */
+#quadro:not(.ativo)>#cVista{display:none}
+#quadro>#cVista{left:var(--me,8px);transform:none;bottom:calc(20px + var(--sb))}
+#quadro>#cVista button{min-height:40px}
+/* créditos numa linha fina na borda; o selo do Cesium não é exigido, o do Google sim */
+#creditos,.paisagem #creditos{left:calc(6px + var(--sl));right:6px;bottom:var(--sb);font-size:8px;line-height:1.2}
+#creditos a[href*="cesium.com"]{display:none!important}
+#creditos img{height:11px!important;width:auto!important;vertical-align:middle!important}
+#creditos *{font-size:8px!important}
+/* tela cheia: botões 30% menores, nas laterais, centro livre */
+#quadro.cheio#quadro button{min-width:32px;min-height:32px;padding:2px 7px;font-size:12px}
+#quadro.cheio#quadro .sobre button,#quadro.cheio#quadro .lado button{position:relative;font-size:14px}
+#quadro.cheio .sobre button::after,#quadro.cheio .lado button::after,#quadro.cheio>button::after{content:'';position:absolute;inset:-4px}
+#quadro.cheio#quadro #cVista button{font-size:11px}
+#quadro.cheio .sobre span,#quadro.cheio .lado span{font-size:10px;white-space:nowrap}#quadro.cheio .sobre b,#quadro.cheio .lado b{font-size:12px}
+#quadro.cheio#quadro>#hud{top:calc(6px + var(--st));left:var(--me,8px);font-size:12px}
+#quadro.cheio#quadro>#bCheia{top:calc(4px + var(--st));right:var(--md,8px);left:auto}
+#quadro.cheio#quadro>#bHud{top:calc(4px + var(--st));right:calc(var(--md,8px) + 54px);left:auto}
+#quadro.cheio#quadro>#bLinha{top:calc(4px + var(--st));right:calc(var(--md,8px) + 130px);left:auto;transform:none}
+#quadro.cheio#quadro>.lado{top:calc(42px + var(--st));bottom:calc(20px + var(--sb));width:48px;gap:3px}
+#quadro.cheio#quadro>#cAlt{left:var(--me,8px)}#quadro.cheio#quadro>#cDist{right:var(--md,8px)}
+#quadro.cheio .vert{width:32px;max-height:220px}
+#quadro.cheio#quadro>#cZoom{left:calc(var(--me,8px) + 52px);top:calc(30px + var(--st));transform:none;flex-direction:column-reverse;gap:3px}
+#quadro.cheio#quadro>#cVista{left:calc(var(--me,8px) + 52px);bottom:calc(66px + var(--sb));flex-direction:column;align-items:stretch;gap:8px}
+#quadro.cheio#quadro>#cProa{left:calc(var(--me,8px) + 52px)!important;right:auto!important;transform:none;bottom:calc(20px + var(--sb));width:min(230px,32%)}
+#quadro.cheio#quadro>#rosa{left:auto;right:calc(var(--md,8px) + 54px);top:calc(44px + var(--st));width:66px;height:66px}
+#quadro.cheio#quadro>#bLado,#quadro.cheio#quadro>#bVoo2{right:calc(var(--md,8px) + 54px);width:100px;font-size:12px}
+#quadro.cheio#quadro>#bVoo2{bottom:calc(20px + var(--sb))}#quadro.cheio#quadro>#bLado{bottom:calc(60px + var(--sb))}
 :root{--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
 /* aparelho em pé: a vista gira 90 graus e continua deitada */
 html.deitado main{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px);--sl:env(safe-area-inset-top,0px);position:fixed;top:0;left:var(--H);width:var(--W);height:var(--H);transform-origin:0 0;transform:rotate(90deg)}
@@ -529,7 +557,7 @@ for(const b of document.querySelectorAll('.sobre button,.lado button')){
  b.addEventListener('click',v=>{if(!v.detail)toque(b.dataset)});
  b.addEventListener('contextmenu',v=>v.preventDefault());
 }
-const soltos=['bLinha','cProa','cAlt','cDist','cZoom','cVista'];
+const soltos=['bLinha','cProa','cAlt','cDist','cZoom']; // cVista fica sempre sobre o mapa
 function arruma(){const d=$('quadro').classList.contains('cheio')?$('quadro'):$('principais');for(const i of soltos)d.append($(i))}
 arruma();
 function cheia(sim){
