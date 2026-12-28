@@ -145,7 +145,7 @@ h1{font-size:22px;margin:0 0 10px}
 @media(orientation:landscape){#quadro.cheio>#cProa{right:calc(172px + env(safe-area-inset-right))}}
 </style>
 <div id="escolha" hidden><div id="lmapa"></div>
- <div class="barra"><button type="button" id="bCamada">Satélite</button><p id="pEscolha">Aproxime e toque no ponto.</p><button type="button" id="bFecha">Cancelar</button><button type="button" id="bUsa" disabled>Usar este ponto</button></div></div>
+ <div class="barra"><button type="button" id="bCamada">Ruas</button><p id="pEscolha">Aproxime e toque no ponto.</p><button type="button" id="bFecha">Cancelar</button><button type="button" id="bUsa" disabled>Usar este ponto</button></div></div>
 <div id="config"><form id="fc" novalidate autocomplete="off">
  <h1>Órbita</h1>
  <aside id="instalar" hidden><p id="comoInst"></p><div><button id="bInst" hidden>Instalar</button><button id="bFecha">Agora não</button></div></aside>
@@ -559,7 +559,35 @@ for(const i of['mE','mN'])$(i).addEventListener('input',()=>{$(i).value=digitos(
 for(const b of document.querySelectorAll('[data-h]'))b.onclick=()=>{const h=b.dataset.h;if(h==='N'||h==='S')hLat=h;else hLon=h;monta();pagina()};
 $('bColar').onclick=()=>{colar=!colar;if(!colar)enche(coord($('c-centro').value));pagina()};
 // Escolha do ponto num mapa (Leaflet; não gasta acesso do Google)
-let mp=null,marca=null,escolhido=null,satelite=false,camadas=null,carregando=null;
+let mp=null,marca=null,escolhido=null,sat=true,camadas=null,carregando=null;
+// satélite: imagem do Google com nomes de ruas; sem chave ou sem cota, usa o Sentinel-2 (2016)
+const G='https://tile.googleapis.com/',chaveG=()=>encodeURIComponent(temChave());
+const reserva=()=>L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',{maxZoom:21,maxNativeZoom:14,attribution:'Sentinel-2 cloudless (2016) por EOX, dados Copernicus'});
+async function satelite(){
+ const grupo=camadas[1],usa=c=>{grupo.clearLayers();grupo.addLayer(c)};
+ try{
+  if(!temChave())throw 0;
+  let g={};try{g=JSON.parse(localStorage.orbitaSess||'{}')}catch{}
+  if(!(g.session&&g.expiry*1000>Date.now()+864e5)){
+   const r=await fetch(G+'v1/createSession?key='+chaveG(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mapType:'satellite',layerTypes:['layerRoadmap'],language:'pt-BR',region:'BR'})});
+   if(!r.ok)throw 0;g=await r.json();try{localStorage.orbitaSess=JSON.stringify(g)}catch{}
+  }
+  let falhas=0;
+  const c=L.tileLayer(G+'v1/2dtiles/{z}/{x}/{y}?session='+g.session+'&key='+chaveG(),{maxZoom:21,maxNativeZoom:20,attribution:'Google Maps'});
+  c.on('tileerror',()=>{if(++falhas===4){try{delete localStorage.orbitaSess}catch{}usa(reserva())}});
+  usa(c);
+  let credito='';
+  const creditar=async()=>{
+   if(!grupo.hasLayer(c)||!mp.hasLayer(grupo))return;
+   const q=mp.getBounds(),n=v=>Math.max(-180,Math.min(180,v));
+   try{const r=await fetch(G+`tile/v1/viewport?session=${g.session}&key=${chaveG()}&zoom=${Math.min(20,mp.getZoom())}&north=${Math.min(85,q.getNorth())}&south=${Math.max(-85,q.getSouth())}&east=${n(q.getEast())}&west=${n(q.getWest())}`);
+    const novo=(await r.json()).copyright||'';if(novo===credito)return;
+    const at=mp.attributionControl;if(credito)at.removeAttribution(credito);if(novo)at.addAttribution(novo);credito=novo}catch{}
+  };
+  mp.on('moveend',creditar);creditar();
+  c.on('remove',()=>{if(credito)mp.attributionControl.removeAttribution(credito);credito=''});c.on('add',()=>setTimeout(creditar));
+ }catch{usa(reserva())}
+}
 function leaflet(){
  return carregando=carregando||new Promise((ok,nao)=>{
   const base='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet';
@@ -579,13 +607,14 @@ $('bMapa').onclick=async()=>{
  if(!mp){
   mp=L.map('lmapa',{zoomControl:true,worldCopyJump:true}).setView(c||[-15,-52],c?13:4);
   camadas=[L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}),
-   L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',{maxZoom:19,maxNativeZoom:14,attribution:'Sentinel-2 cloudless (2016) por EOX, dados Copernicus'})];
-  camadas[0].addTo(mp);
+   L.layerGroup()];
+  satelite();
+  camadas[1].addTo(mp);
   mp.on('click',v=>{const p=v.latlng.wrap();marcar([p.lat,p.lng])});
  }else{mp.invalidateSize();if(c)mp.setView(c,Math.max(mp.getZoom(),12))}
  if(c)marcar(c);else{if(marca)marca.remove();marca=escolhido=null;$('bUsa').disabled=true;$('pEscolha').textContent='Aproxime e toque no ponto.'}
 };
-$('bCamada').onclick=()=>{mp.removeLayer(camadas[+satelite]);satelite=!satelite;camadas[+satelite].addTo(mp);$('bCamada').textContent=satelite?'Ruas':'Satélite'};
+$('bCamada').onclick=()=>{mp.removeLayer(camadas[+sat]);sat=!sat;camadas[+sat].addTo(mp);$('bCamada').textContent=sat?'Ruas':'Satélite'};
 $('bFecha').onclick=()=>{$('escolha').hidden=true};
 $('bUsa').onclick=()=>{
  if(!escolhido)return;colar=false;limpaMasc();enche(escolhido);$('c-centro').value=escreve(escolhido,cfmt);$('cErro').textContent='';$('escolha').hidden=true;pagina();
