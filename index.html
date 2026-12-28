@@ -30,7 +30,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
  <div class="sobre" id="cVista"><button id="bOlha">Olhar centro</button><button id="bSel">Voltar proa</button></div>
  <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 1 grau">◀</button><label for="rProa"><span>Proa p/ centro <b id="vProa"></b></span><input type="range" id="rProa" min="0" max="359" step="1"></label><button data-p="1" aria-label="Mais 1 grau">▶</button></div>
 </div>
-<div id="painel"><div class="topo"><h1>Órbita</h1><button id="bVolta">Parâmetros</button></div>
+<div id="painel"><div class="topo"><h1>Órbita</h1><span><button id="bVolta">Editar</button> <button id="bNova">Nova órbita</button></span></div>
 <style>
 #instalar{grid-column:1/-1;background:var(--area);padding:14px 16px;border-radius:4px}#instalar[hidden],#bInst[hidden]{display:none}#instalar p{margin:0 0 10px}#instalar div{display:flex;gap:8px;flex-wrap:wrap}#instalar button{padding:8px 16px}
 </style>
@@ -166,7 +166,7 @@ h1{font-size:22px;margin:0 0 10px}
 #config[hidden]{display:none}#fc{max-width:620px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;align-items:end}
 #fc .inteiro,#fc h1,#fc #instalar{grid-column:1/-1;margin:0}#fc input:focus{border-color:var(--orb)}#fc input{font-size:18px;font-weight:700}#cLida{font-size:14px;min-height:21px}#cErro{color:var(--orb);font-weight:700}#cErro:empty{display:none}
 #bPronto{border:0;min-height:56px;font-size:20px}
-.topo{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}.topo h1{margin:0}#bVolta{min-height:40px;padding:4px 10px}
+.topo{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}.topo h1{margin:0}#bVolta,#bNova{min-height:40px;padding:4px 8px}
 </style>
 <script>
 {
@@ -464,6 +464,11 @@ $('fc').onsubmit=v=>{
  if(cena){cena.resize();camera()}else if(temChave())$('bLiga').click();else $('estado').textContent='Sem chave do Google: use o botão do Google Earth.';
 };
 $('bVolta').onclick=()=>{if(voando)para();$('config').hidden=false};
+$('bNova').onclick=()=>{
+ if(voando)para();
+ for(const i of['centro','proa','dist','alt','elev','vel'])$('c-'+i).value='';
+ lado=0;zoom=0;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;
+};
 pagina();
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 let dispensou=false;try{dispensou=!!localStorage.semInstalar}catch{}
