@@ -27,7 +27,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
  <div class="lado" id="cAlt"><span>Altura<b id="vAlt"></b></span><button class="mais" data-a="100" aria-label="Subir 100 pés"></button><input type="range" class="vert" id="rH" min="100" max="15000" step="100" aria-label="Altura sobre o ponto, em pés"><button class="menos" data-a="-100" aria-label="Descer 100 pés"></button></div>
  <div class="lado" id="cDist"><span>Distância<b id="vDist"></b></span><button class="mais" data-d="1" aria-label="Mais 0,1 milha"></button><input type="range" class="vert" id="rD" min="0.1" max="10" step="0.1" aria-label="Distância em milhas náuticas"><button class="menos" data-d="-1" aria-label="Menos 0,1 milha"></button></div>
  <div class="sobre" id="cZoom"><button data-z="-1" aria-label="Afastar">−</button><span>Zoom<b id="vZoom"></b></span><button data-z="1" aria-label="Aproximar">+</button></div>
- <div class="sobre" id="cVista"><button id="bOlha">Olhar centro</button><button id="bSel">Voltar proa</button></div>
+ <div class="sobre" id="cVista"><button id="bOlha">Olhar centro</button><button id="bSel">Eixo</button><button id="bPerfil">Perfil</button></div>
  <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 1 grau">◀&#xFE0E;</button><label for="rProa"><span>Proa p/ centro <b id="vProa"></b></span><input type="range" id="rProa" min="0" max="359" step="1"></label><button data-p="1" aria-label="Mais 1 grau">▶&#xFE0E;</button></div>
 </div>
 <div id="painel"><div class="topo"><h1>Órbita</h1><span><button id="bVolta">Editar</button> <button id="bNova">Nova órbita</button></span></div>
@@ -317,7 +317,9 @@ function pinta(){
  if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' NM';$('vDist').textContent=br(num(e.dist)||0,1)+' NM';$('rD').max=Math.max(10,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(15000,Math.ceil(r.h/100)*100);$('rH').value=Math.round(r.h/100)*100}$('vAlt').textContent=r.erro?'--':br(r.h)+' ft'}
  try{localStorage.orbita=JSON.stringify(e)}catch{}
 }
-const muda=o=>{Object.assign(e,o);if('b'in o)e.sel=o.b;$('erroP').textContent='';pinta();if(cena)camera()};
+let perfil=false;
+function saiPerfil(){if(perfil){perfil=false;gira=sobe=0;fov=60*Math.pow(1/15,zoom/100)}}
+const muda=o=>{Object.assign(e,o);if('b'in o){e.sel=o.b;saiPerfil()}$('erroP').textContent='';pinta();if(cena)camera()};
 function comeca(d){
  let g={};try{g=JSON.parse(localStorage.orbita||'{}')}catch{}
  e={...ini,...g,...(d&&d.centro!==undefined?d:{})};
@@ -378,7 +380,7 @@ function passo(t){
   $('proa').value=tres(mag(r.proa)).slice(0,3);$('proaC').value=tres(mag(r.proaC)).slice(0,3)}
  requestAnimationFrame(passo);
 }
-$('bVoo').onclick=()=>{if(voando)return para();voando=true;rotulo('Parar órbita');ult=performance.now();requestAnimationFrame(passo)};
+$('bVoo').onclick=()=>{if(voando)return para();if(perfil){saiPerfil();camera()}voando=true;rotulo('Parar órbita');ult=performance.now();requestAnimationFrame(passo)};
 $('bVoo2').onclick=()=>$('bVoo').click();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&voando)para()});
 for(const i of['proa','proaC'])$(i).addEventListener('focus',()=>{if(voando)para()});
@@ -395,6 +397,14 @@ $('rH').oninput=()=>{const v=String(Math.round((e.ref==='msl'?num(e.elev)||0:0)+
 $('rD').oninput=()=>{const v=String(+(+$('rD').value).toFixed(1)).replace('.',',');$('dist').value=v;muda({dist:v})};
 $('bOlha').onclick=()=>{gira=sobe=0;camera()};
 $('bSel').onclick=()=>{if(voando)para();gira=sobe=0;muda({b:e.sel})};
+// perfil: ponto da órbita 90° antes do eixo, olhando entre o centro e o começo do eixo
+$('bPerfil').onclick=()=>{
+ if(!cena)return;if(voando)para();
+ perfil=true;zoom=0;sobe=0;
+ const t=cena.canvas,abre=2*Math.atan(Math.tan(29*R)*Math.max(1,t.clientHeight/t.clientWidth))/R;
+ fov=Math.max(60,abre);gira=-22.5*e.curva;
+ e.b=mod(e.sel-90*e.curva);pinta();camera();
+};
 // linha no chão: do ponto da órbita na proa escolhida até o centro
 let lido='',espera=0,manual='';
 function terreno(c){
@@ -597,7 +607,7 @@ $('fc').onsubmit=v=>{
  const b=mod(p+declinacao(c[0],c[1],agora())-180);
  Object.assign(e,{centro:val('centro'),fmt:cfmt,curva:lado,dist:val('dist').replace('.',','),alt:String(h),elev:String(el),vel:String(ve),ref:'agl',b,sel:b,sm:1});
  for(const i of campos)$(i).value=e[i];
- gira=sobe=0;$('config').hidden=true;pinta();
+ perfil=false;fov=60*Math.pow(1/15,zoom/100);gira=sobe=0;$('config').hidden=true;pinta();
  if(cena){cena.resize();camera()}else if(temChave())$('bLiga').click();else $('estado').textContent='Sem chave do Google: use o botão do Google Earth.';
 };
 $('bVolta').onclick=()=>{if(voando)para();$('config').hidden=false};
