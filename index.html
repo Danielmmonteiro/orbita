@@ -83,7 +83,7 @@ button{background:none;color:var(--ink);border:1px solid var(--lin);padding:8px;
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <section aria-label="Órbita e setores">
- <svg id="mapa" viewBox="0 0 360 360" aria-label="Órbita vista de cima, norte para cima. Toque num setor."></svg>
+ <svg id="mapa" viewBox="0 0 360 360" aria-label="Órbita vista de cima, norte magnético para cima. Toque num setor."></svg>
  <div class="dois proas">
   <label for="proa">Proa da aeronave <small>magnética</small><input id="proa" inputmode="numeric" maxlength="3" autocomplete="off"></label>
   <label for="proaC">Proa para o centro <small>magnética</small><input id="proaC" inputmode="numeric" maxlength="3" autocomplete="off"></label>
@@ -113,7 +113,7 @@ dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;pa
  </div>
  <p id="erro" role="alert"></p>
  <dl id="conta"></dl>
- <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas magnéticas (modelo WMM2025), sem vento. Os setores N, S, L e O seguem o norte verdadeiro. A altura do terreno (elevação) aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com altura aproximada.</p>
+ <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. Para estudo e familiarização, não para voo real. Proas magnéticas (modelo WMM2025), sem vento. O mapa e os setores usam o norte magnético. A altura do terreno (elevação) aparece no Google Earth ao passar sobre o ponto. O exemplo inicial é o Allianz Parque, com altura aproximada.</p>
 <details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details>
 </section></div></main>
 <div id="girar"><p><b>Vire o celular</b><br>O Órbita funciona deitado. Se a tela não girar, desligue o bloqueio de rotação.</p><p id="girarInst" hidden>Para instalar: toque em Compartilhar e depois em Adicionar à Tela de Início.</p></div>
@@ -243,8 +243,8 @@ function calc(){
   url:`https://earth.google.com/web/@${c[0].toFixed(6)},${c[1].toFixed(6)},${(el*.3048).toFixed(1)}a,${range.toFixed(1)}d,60y,${mod(b+180)}h,${tilt.toFixed(2)}t,0r`};
 }
 function pinta(){
- const r=calc(),perto=Math.round(e.b/45)%8,P=(b,q)=>[180+q*Math.sin(b*R),180-q*Math.cos(b*R)];
- const b=e.b,[x,y]=P(b,120),proa=mod(b+90*e.curva);
+ const r=calc(),bm=mod(mag(e.b)),perto=Math.round(bm/45)%8,P=(b,q)=>[180+q*Math.sin(b*R),180-q*Math.cos(b*R)];
+ const b=bm,[x,y]=P(b,120),proa=mod(b+90*e.curva);
  const lado=s=>{const a=(b+180+s*30)*R;return[x+230*Math.sin(a),y-230*Math.cos(a)].map(k=>k.toFixed(1)).join(',')};
  $('mapa').innerHTML=`<defs><clipPath id="cl"><circle cx="180" cy="180" r="120"/></clipPath></defs>
  <circle cx="180" cy="180" r="120" fill="none" stroke="var(--orb)" stroke-width="3"/>
@@ -255,7 +255,7 @@ function pinta(){
  $('erro').textContent=r.erro||'';$('abrir').hidden=!!r.erro;
  $('conta').innerHTML='';
  if(!r.erro){
-  $('abrir').href=r.url;$('abrir').textContent='Abrir no Google Earth: setor '+S[perto]+', proa '+tres(mag(b+180))+'M';
+  $('abrir').href=r.url;$('abrir').textContent='Abrir no Google Earth: setor '+S[perto]+', proa '+tres(b+180)+'M';
   const s=Math.round(r.volta);
   for(const[k,v]of[['Altura sobre o centro',br(r.h)+' ft'],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/1852,2)+' NM'],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°'],['Declinação magnética',br(Math.abs(dm()),1)+'° '+(dm()<0?'W':'E')]]){
    const a=document.createElement('dt'),d=document.createElement('dd');a.textContent=k;d.textContent=v;$('conta').append(a,d)}
@@ -263,7 +263,7 @@ function pinta(){
  for(const b of document.querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',b.dataset.f===e.fmt);
  $('exemplo').textContent='ex.: '+escreve([-23.5275,-46.6786],e.fmt);
  for(const[i,v]of[['msl',e.ref==='msl'],['agl',e.ref==='agl'],['esq',e.curva<0],['dir',e.curva>0]])$(i).setAttribute('aria-pressed',v);
- for(const[i,v]of[['proa',mag(proa)],['proaC',mag(b+180)]])if(document.activeElement!==$(i)||!digitando)$(i).value=tres(v).slice(0,3);
+ for(const[i,v]of[['proa',proa],['proaC',b+180]])if(document.activeElement!==$(i)||!digitando)$(i).value=tres(v).slice(0,3);
  if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' NM';$('vDist').textContent=br(num(e.dist)||0,1)+' NM';$('rD').max=Math.max(10,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(15000,Math.ceil(r.h/100)*100);$('rH').value=Math.round(r.h/100)*100}$('vAlt').textContent=r.erro?'--':br(r.h)+' ft'}
  try{localStorage.orbita=JSON.stringify(e)}catch{}
 }
@@ -272,6 +272,7 @@ function comeca(d){
  let g={};try{g=JSON.parse(localStorage.orbita||'{}')}catch{}
  e={...ini,...g,...(d&&d.centro!==undefined?d:{})};
  if(!(e.b>=0&&e.b<360))e.b=0;
+ if(!g.sm){e.b=mod(Math.round(e.b/45)*45+dm());e.sm=1}
  e.sel=e.b;
  for(const c of campos)$(c).value=e[c];pinta();
 }
@@ -284,11 +285,11 @@ for(const c of campos)$(c).addEventListener('input',()=>muda({[c]:$(c).value}));
 for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{const c=coord(e.centro),f=b.dataset.f;if(c){const t=escreve(c,f);$('centro').value=t;muda({fmt:f,centro:t})}else muda({fmt:f})};
 $('msl').onclick=()=>muda({ref:'msl'});$('agl').onclick=()=>muda({ref:'agl'});
 $('esq').onclick=()=>muda({curva:-1});$('dir').onclick=()=>muda({curva:1});
-const anda=k=>muda({b:mod(Math.round(e.b/45)*45+k*e.curva*45)});
+const anda=k=>muda({b:mod(Math.round(mag(e.b)/45)*45+k*e.curva*45+dm())});
 $('prox').onclick=()=>anda(1);$('ant').onclick=()=>anda(-1);
 const alvo=v=>v.target.closest('[data-i]');
-$('mapa').addEventListener('click',v=>{const g=alvo(v);if(g)muda({b:g.dataset.i*45})});
-$('mapa').addEventListener('keydown',v=>{const g=alvo(v);if(g&&(v.key==='Enter'||v.key===' ')){v.preventDefault();const i=+g.dataset.i;muda({b:i*45});$('mapa').querySelector(`[data-i="${i}"]`).focus()}});
+$('mapa').addEventListener('click',v=>{const g=alvo(v);if(g)muda({b:mod(g.dataset.i*45+dm())})});
+$('mapa').addEventListener('keydown',v=>{const g=alvo(v);if(g&&(v.key==='Enter'||v.key===' ')){v.preventDefault();const i=+g.dataset.i;muda({b:mod(i*45+dm())});$('mapa').querySelector(`[data-i="${i}"]`).focus()}});
 comeca();
 // ---- Voo na tela (só com chave do Google) ----
 const temChave=()=>(typeof CHAVE==='string'&&CHAVE)||$('chave').value.trim();
@@ -306,7 +307,7 @@ function camera(){
  if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
  if(sobe)c.lookUp(sobe*R);
  $('vProa').textContent=tres(mag(r.proaC))+'M';$('rProa').value=Math.round(mod(mag(r.proaC)))%360;linha(r);$('vZoom').textContent=br(60/fov,1)+'×';
- $('hud').textContent=`${S[Math.round(e.b/45)%8]}   Proa ${tres(mag(r.proa))}M`;
+ $('hud').textContent=`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
  cena.scene.requestRender();
 }
 const rotulo=t=>$('bVoo').textContent=$('bVoo2').textContent=t;
@@ -317,12 +318,12 @@ function passo(t){
  if(!voando)return;
  const r=calc();if(r.erro){para();return}
  const dt=Math.min(.1,(t-ult)/1000);ult=t;
- const antes=Math.round(e.b/45)%8;
+ const antes=Math.round(mod(mag(e.b))/45)%8;
  e.b=mod(e.b+e.curva*360/r.volta*$('ritmo').value*dt);camera();
- if(Math.round(e.b/45)%8!==antes)pinta();
+ if(Math.round(mod(mag(e.b))/45)%8!==antes)pinta();
  else if(t-pint>100){pint=t;
-  const x=180+120*Math.sin(e.b*R),y=180-120*Math.cos(e.b*R),k=d=>{const a=(e.b+180+d*30)*R;return(x+230*Math.sin(a))+','+(y-230*Math.cos(a))};
-  $('av').setAttribute('transform',`translate(${x} ${y}) rotate(${r.proa})`);$('cone').setAttribute('points',`${x},${y} ${k(-1)} ${k(1)}`);
+  const bm=mag(e.b),x=180+120*Math.sin(bm*R),y=180-120*Math.cos(bm*R),k=d=>{const a=(bm+180+d*30)*R;return(x+230*Math.sin(a))+','+(y-230*Math.cos(a))};
+  $('av').setAttribute('transform',`translate(${x} ${y}) rotate(${mag(r.proa)})`);$('cone').setAttribute('points',`${x},${y} ${k(-1)} ${k(1)}`);
   $('proa').value=tres(mag(r.proa)).slice(0,3);$('proaC').value=tres(mag(r.proaC)).slice(0,3)}
  requestAnimationFrame(passo);
 }
