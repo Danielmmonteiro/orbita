@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Órbita Drone</title>
+<meta name="description" content="Visualize o terreno em 3D, na distância e altura da sua órbita.">
+<meta property="og:title" content="Órbita Drone · Visualização 3D do terreno"><meta property="og:type" content="website">
+<meta property="og:description" content="Visualize o terreno em 3D, na distância e altura da sua órbita.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#0b100c">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Órbita Drone">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="../icone-180.png"><link rel="icon" href="../icone-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:B612;font-weight:400;font-display:swap;src:url(../b612-400.woff2)}
+@font-face{font-family:B612;font-weight:700;font-display:swap;src:url(../b612-700.woff2)}
+:root{color-scheme:dark;--bg:#0b100c;--ink:#e6f2e8;--orb:#4dfa5e;--on:#03230a;--area:#103a19;--lin:#4f6a55}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 B612,Verdana,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:auto;padding:20px 16px 40px;display:grid;gap:20px 48px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1;margin:0}
+button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
+:focus-visible{outline:3px solid var(--orb);outline-offset:2px}
+@media(min-width:820px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}h1{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style><script src="../chave.js"></script></head><body><main>
+<div id="quadro"><div id="tres"></div><button class="abrir" id="bLiga" hidden>Abrir a vista 3D</button><svg id="rosa" viewBox="0 0 100 100" role="slider" aria-label="Rosa dos ventos: gire para girar a vista, toque para o norte"><circle cx="50" cy="50" r="47"/><g id="rg"><path d="M50 4v5" transform="rotate(30 50 50)"/><path d="M50 4v5" transform="rotate(60 50 50)"/><path d="M50 4v5" transform="rotate(120 50 50)"/><path d="M50 4v5" transform="rotate(150 50 50)"/><path d="M50 4v5" transform="rotate(210 50 50)"/><path d="M50 4v5" transform="rotate(240 50 50)"/><path d="M50 4v5" transform="rotate(300 50 50)"/><path d="M50 4v5" transform="rotate(330 50 50)"/><text x="50" y="17" transform="rotate(0 50 50)" class="n">N</text><text x="50" y="17" transform="rotate(90 50 50)">L</text><text x="50" y="17" transform="rotate(180 50 50)">S</text><text x="50" y="17" transform="rotate(270 50 50)">O</text><line id="rEixo" x1="50" y1="50" x2="50" y2="24"/></g><path class="mira" d="M50 1l6 9H44z"/><text id="rv" x="50" y="51"></text></svg><p id="hud"></p><p id="estado" role="status"></p><div id="creditos"></div>
+ <button id="bLado"></button><button id="bVoo2">Iniciar órbita</button><button id="bCheia">Tela cheia</button><button id="bHud" aria-pressed="false">Ocultar</button>
+ <button id="bLinha" aria-pressed="true">Linha</button>
+ <div class="lado" id="cAlt"><span>Altura<b id="vAlt"></b></span><button class="mais" data-a="100" aria-label="Subir 100 pés"></button><input type="range" class="vert" id="rH" min="100" max="15000" step="100" aria-label="Altura sobre o ponto, em pés"><button class="menos" data-a="-100" aria-label="Descer 100 pés"></button></div>
+ <div class="lado" id="cDist"><span>Distância<b id="vDist"></b></span><button class="mais" data-d="1" aria-label="Mais 0,1 milha"></button><input type="range" class="vert" id="rD" min="0.1" max="10" step="0.1" aria-label="Distância em milhas náuticas"><button class="menos" data-d="-1" aria-label="Menos 0,1 milha"></button></div>
+ <div class="sobre" id="cZoom"><button data-z="-1" aria-label="Afastar">−</button><span>Zoom<b id="vZoom"></b></span><button data-z="1" aria-label="Aproximar">+</button></div>
+ <div class="sobre" id="cVista"><button id="bOlha">Olhar centro</button><button id="bSel">Eixo</button><button id="bPerfil">Perfil</button></div>
+ <div class="sobre" id="cProa"><button data-p="-1" aria-label="Menos 1 grau">◀&#xFE0E;</button><label for="rProa"><span>Eixo <b id="vProa"></b></span><input type="range" id="rProa" min="0" max="359" step="1"></label><button data-p="1" aria-label="Mais 1 grau">▶&#xFE0E;</button></div>
+</div>
+<div id="painel"><div class="topo"><h1>Órbita</h1><span><button id="bVolta">Editar</button> <button id="bNova">Nova órbita</button></span></div>
+<style>
+#instalar{grid-column:1/-1;background:var(--area);padding:14px 16px;border-radius:4px}#instalar[hidden],#bInst[hidden]{display:none}#instalar p{margin:0 0 10px}#instalar div{display:flex;gap:8px;flex-wrap:wrap}#instalar button{padding:8px 16px}
+</style>
+
+<style>
+#quadro{grid-column:1/-1;position:sticky;top:0;z-index:2;height:min(46vh,75vw);background:#0d1218;color:#fff;overflow:hidden}#quadro[hidden],#voo[hidden],#ativa[hidden]{display:none}
+#tres,#tres canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;inset:8px 10px auto;margin:0;font-weight:700;font-size:14px;text-shadow:0 0 4px #000;pointer-events:none}
+#estado{position:absolute;inset:auto 0 45%;margin:0;padding:0 16px;text-align:center;font-weight:700;text-shadow:0 0 4px #000;pointer-events:none}
+#creditos{position:absolute;left:6px;right:6px;bottom:4px;font-size:11px;line-height:1.3;text-shadow:0 0 3px #000}#creditos a{color:#fff}
+#voo{grid-column:1/-1;display:grid;gap:12px}.linha{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px}
+#voo input[type=range]{padding:0;border:0;accent-color:var(--orb);height:44px;min-height:44px}select{font:inherit;width:100%;min-height:48px;background:var(--bg);color:var(--ink);border:1px solid var(--lin);border-radius:4px;padding:8px}
+#ativa{margin-top:14px}summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:700}
+#bVoo{display:none}#voo .linha{grid-template-columns:1fr}
+.sobre{position:absolute;z-index:1;display:flex;align-items:center;gap:6px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#quadro .sobre button,#quadro .lado button,#quadro>button{min-width:44px;min-height:44px;padding:4px 10px;background:rgba(5,14,7,.68);color:var(--orb);border:1px solid var(--orb);border-radius:6px;font-weight:700;font-size:20px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+.sobre span,.lado span{font-weight:700;font-size:12px;line-height:1.25;text-align:center;color:var(--orb);text-shadow:0 0 4px #000,0 0 4px #000}.sobre b,.lado b{display:block;font-size:15px}.sobre small,.lado small{display:block;font-size:11px;font-weight:400}
+.lado{position:absolute;z-index:1;display:flex;align-items:center;gap:6px;flex-direction:column;justify-content:flex-end;top:calc(84px + env(safe-area-inset-top));bottom:calc(96px + env(safe-area-inset-bottom));width:72px;pointer-events:none}.lado>*{pointer-events:auto}
+#cAlt{left:calc(4px + env(safe-area-inset-left))}#cDist{right:calc(4px + env(safe-area-inset-right))}#quadro .lado button{flex:none}
+#quadro .vert{writing-mode:vertical-lr;direction:rtl;flex:1 1 0;min-height:60px;max-height:240px;width:44px;margin:0;padding:0;border:0;accent-color:var(--orb);touch-action:none}
+#cZoom{left:50%;transform:translateX(-50%);top:calc(84px + env(safe-area-inset-top))}#cZoom span{min-width:48px}
+#cProa{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom))}
+#cProa label{flex:1;margin:0;text-align:center}#cProa label span{display:block}#cProa label b{display:inline}
+#cProa input{display:block;width:100%;height:28px;min-height:28px;margin:0;padding:0;border:0;accent-color:var(--orb);touch-action:none}
+#cVista{left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));white-space:nowrap}#quadro #cVista button{font-size:13px;padding:4px 8px}
+#quadro>#bLinha{position:absolute;z-index:1;left:50%;transform:translateX(-50%);top:calc(34px + env(safe-area-inset-top));font-size:14px}
+#quadro>#bLado{position:absolute;z-index:2;right:calc(142px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));min-height:48px;padding:4px 10px;font-size:14px;white-space:nowrap}#quadro:not(.ativo)>#bLado{display:none}
+#quadro>#bLinha[aria-pressed=true]{background:var(--orb);color:var(--on)}
+@media(orientation:landscape) and (max-height:500px){.lado{bottom:calc(40px + env(safe-area-inset-bottom))}#cProa{left:calc(84px + env(safe-area-inset-left));right:calc(84px + env(safe-area-inset-right))}}
+#quadro>#bCheia{position:absolute;z-index:1;right:calc(8px + env(safe-area-inset-right));top:calc(34px + env(safe-area-inset-top));font-size:14px}
+#quadro>#bVoo2{position:absolute;z-index:2;right:calc(8px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));min-height:48px;padding:6px 14px;font-size:16px;background:var(--orb);color:var(--on);border:0}#quadro:not(.ativo)>#bVoo2{display:none}
+#quadro #hud{top:calc(8px + env(safe-area-inset-top))}
+#quadro{height:min(70vh,140vw);min-height:min(460px,100vh)}#quadro.cheio{min-height:0}#bCentro{display:none}label[for=rDist]{display:none}#quadro.cheio{position:fixed;inset:0;z-index:20;height:auto}
+#creditos{bottom:calc(4px + env(safe-area-inset-bottom))}
+@media(min-width:820px){#quadro{height:64vh}#voo{grid-template-columns:1fr 1fr;align-items:end}}
+</style>
+<div id="principais" hidden></div>
+<section id="voo" aria-label="Controles do voo" hidden>
+ <div class="linha"><button id="bVoo" class="abrir">Órbita</button><button id="bCentro">Centro</button><select id="ritmo" aria-label="Ritmo do voo"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
+ <label for="rDist">Distância <output id="oDist"></output><input type="range" id="rDist" min="0.5" max="10" step="0.1"></label>
+</section>
+<style>
+#mapa{display:block;width:100%;max-width:420px;margin:auto;touch-action:manipulation}
+#mapa g[role=button]{cursor:pointer}#mapa text{font:700 15px B612,Verdana,sans-serif;text-anchor:middle;dominant-baseline:central}
+.abrir{display:flex;align-items:center;justify-content:center;background:var(--orb);color:var(--on);font-weight:700;text-decoration:none;padding:12px;text-align:center}
+.abrir[hidden]{display:none}
+.proas{margin:4px 0 14px}.proas label{align-self:end}.proas input{font-weight:700;font-size:20px;text-align:center}
+.passo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#bLiga{width:100%;border:0;background:var(--orb);color:var(--on);margin-bottom:8px}#bLiga[hidden]{display:none}#bLiga:not([hidden])+.abrir,#bVoo{background:var(--ink);color:var(--bg);border:0}#bVoo{background:var(--orb);color:var(--on)}
+button{background:none;color:var(--ink);border:1px solid var(--lin);padding:8px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<section aria-label="Órbita e setores">
+ <svg id="mapa" viewBox="0 0 360 360" aria-label="Órbita vista de cima, norte magnético para cima. Toque num setor ou arraste a aeronave."></svg>
+ <div class="dois proas">
+  <label for="proa">Proa da aeronave <small>magnética</small><input id="proa" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+  <label for="proaC">Proa para o centro <small>magnética</small><input id="proaC" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+ </div>
+ <p id="erroP" role="alert"></p>
+ <a class="abrir" id="abrir" target="_blank" rel="noopener"></a>
+ <div class="passo"><button id="ant">Setor anterior</button><button id="prox">Próximo setor</button></div>
+</section>
+<style>
+label{display:block;font-weight:700;font-size:15px}label small{font-weight:400;font-size:14px}
+input{width:100%;background:none;color:var(--ink);border:1px solid var(--lin);padding:8px 10px;margin-top:4px;font-weight:400}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin-top:14px;align-items:end}
+#erro,#erroP{color:var(--orb);font-weight:700;margin:10px 0 0}#erroP{margin:0 0 12px}#erro:empty,#erroP:empty{display:none}
+dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;padding:7px 0;border-bottom:1px solid var(--lin)}dd{font-weight:700;text-align:right}
+.nota{font-size:14px;margin:16px 0 0}.fmt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+</style>
+<section aria-label="Parâmetros">
+ <div class="fmt" role="group" aria-label="Tipo de coordenada"><button data-f="gms">GMS</button><button data-f="gmc">GMC</button><button data-f="mgrs">MGRS</button><button data-f="dec">Decimal</button></div>
+ <label for="centro">Centro <small id="exemplo"></small><input id="centro" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
+ <div class="dois">
+  <label for="dist">Distância <small>em NM</small><input id="dist" inputmode="decimal"></label>
+  <label for="elev" hidden>Elevação do terreno <small>em pés</small><input id="elev" inputmode="numeric"></label>
+  <label for="alt">Altura sobre o ponto <small>em pés</small><input id="alt" inputmode="numeric"></label>
+  <label for="vel">Velocidade <small>em nós</small><input id="vel" inputmode="numeric"></label>
+  <button id="msl" hidden>Nível do mar</button><button id="agl" hidden>Acima do centro</button>
+  <button id="esq">Curva à esquerda</button><button id="dir">Curva à direita</button>
+ </div>
+ <p id="erro" role="alert"></p>
+ <dl id="conta"></dl>
+ <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. O mapa de escolha também usa o Google. Para estudo e familiarização, não para voo real. Proas magnéticas (modelo WMM2025), sem vento. O mapa e os setores usam o norte magnético. A altura é contada a partir do que houver no ponto no mapa 3D (chão ou telhado).</p>
+
+</section></div></main>
+<style>
+html,body{height:100%;overflow:hidden}
+main{max-width:none;margin:0;padding:0;gap:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,30%);grid-template-rows:100%;height:100vh;height:100dvh}
+#quadro{grid-column:1;grid-row:1;position:relative;top:auto;height:100%;min-height:0}
+#painel{grid-column:2;grid-row:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:calc(10px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) 10px;font-size:14px}
+h1{font-size:22px;margin:0 0 10px}
+#quadro>#bLiga{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;margin:0;padding:14px 24px}#quadro>#bLiga[hidden]{display:none}
+#quadro:not(.ativo)>#bCheia,#principais[hidden]{display:none}
+#principais{display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;margin-bottom:10px}
+#principais .sobre,#principais .lado{grid-column:1/-1;position:static;transform:none;width:auto;top:auto;bottom:auto;pointer-events:auto;white-space:normal}
+#principais .lado{display:flex;flex-direction:column;align-items:stretch;gap:0;text-align:center}
+#principais span b,#principais span small{display:inline;margin-left:5px}
+#principais input[type=range]{width:100%;height:36px;min-height:36px;margin:0;padding:0;border:0;accent-color:var(--orb);touch-action:none}
+#principais #cZoom{justify-content:center}#principais #cZoom button{min-width:56px;font-size:20px}#principais #cVista button{flex:1;padding:4px}
+#mapa{max-width:300px}#voo{margin-bottom:10px}
+.mais::before{content:'▲\FE0E'}.menos::before{content:'▼\FE0E'}
+#principais .lado{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:0 4px;align-items:center}#principais .lado span{grid-column:1/-1}
+#principais .lado .menos{grid-column:1;grid-row:2}#principais .lado input{grid-column:2;grid-row:2}#principais .lado .mais{grid-column:3;grid-row:2}
+#principais .lado button{min-width:0;padding:0}#principais .mais::before{content:'▶\FE0E'}#principais .menos::before{content:'◀\FE0E'}
+#quadro>#bHud{position:absolute;z-index:1;right:calc(8px + env(safe-area-inset-right));top:calc(86px + env(safe-area-inset-top));font-size:14px}
+#quadro:not(.ativo)>#bHud{display:none}
+#quadro.cheio>#bHud{right:auto;left:calc(68px + env(safe-area-inset-left));top:calc(34px + env(safe-area-inset-top))}
+#quadro.limpo>.sobre,#quadro.limpo>.lado,#quadro.limpo>#hud,#quadro.limpo>#bLinha,#quadro.limpo>#bLado{display:none}
+#quadro.limpo>#bCheia,#quadro.limpo>#bHud{opacity:.55}
+@media(orientation:portrait) and (max-width:820px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:55% 45%}#painel{grid-column:1;grid-row:2}
+#quadro.cheio>#bVoo2{bottom:calc(96px + env(safe-area-inset-bottom))}#quadro.cheio>#cDist{bottom:calc(150px + env(safe-area-inset-bottom))}#quadro.cheio>#cAlt{bottom:calc(150px + env(safe-area-inset-bottom))}#quadro.cheio>#cVista{bottom:calc(150px + env(safe-area-inset-bottom))}}
+@media(orientation:landscape){#quadro.cheio>#cProa{right:calc(172px + env(safe-area-inset-right))}}
+
+@media(orientation:landscape) and (max-height:500px){
+#quadro{--me:max(11vw,calc(8px + env(safe-area-inset-left)));--md:max(11vw,calc(8px + env(safe-area-inset-right)))}
+#quadro #hud{left:var(--me)}#creditos{left:var(--me)}
+#quadro.cheio>#cAlt{left:var(--me)}#quadro.cheio>#cDist{right:var(--md)}
+#quadro.cheio>#cProa{left:calc(var(--me) + 76px);right:calc(var(--md) + 160px)}
+#quadro.cheio>#bHud{left:calc(var(--me) + 60px)}#quadro.cheio>#bCheia{right:var(--md)}#quadro.cheio>#bVoo2{right:var(--md)}
+}
+#rosa{position:absolute;z-index:1;width:92px;height:92px;left:8px;top:calc(32px + env(safe-area-inset-top));touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
+#quadro:not(.ativo)>#rosa,#quadro.limpo>#rosa{display:none}
+#rosa circle{fill:rgba(5,14,7,.68);stroke:var(--orb);stroke-width:2}#rosa path{stroke:var(--orb);stroke-width:2}#rosa .mira{fill:var(--orb);stroke:none}
+#rosa text{font:700 14px B612,Verdana,sans-serif;fill:var(--orb);text-anchor:middle;dominant-baseline:central}#rosa .n{fill:#ff6b6b;font-size:17px}#rEixo{stroke:#ff6b6b;stroke-width:4;stroke-linecap:round}
+#rosa #rv{fill:#fff;font-size:13px;paint-order:stroke;stroke:#000;stroke-width:3px}
+#quadro.cheio>#cProa{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(300px,66vw)}
+@media(orientation:landscape) and (max-height:500px){#quadro>#rosa{left:var(--me)}#quadro.cheio>#rosa{left:auto;right:calc(var(--md) + 68px);top:calc(34px + env(safe-area-inset-top))}}
+@media(orientation:portrait){#quadro.cheio>#rosa{top:calc(186px + env(safe-area-inset-top))}}
+#quadro.cheio>#bLado{bottom:calc(36px + env(safe-area-inset-bottom))}
+@media(orientation:portrait){#quadro.cheio>#bLado{bottom:calc(96px + env(safe-area-inset-bottom))}}
+@media(orientation:landscape) and (max-height:500px){#quadro>#bLado{right:calc(var(--md) + 134px)}#quadro:not(.cheio)>#bLado{right:142px}#quadro.cheio>#cProa{left:calc(var(--me) + 76px)!important;transform:none;width:min(270px,34vw)}}
+</style>
+<div id="escolha" hidden><div id="lmapa"></div>
+ <div class="barra"><button type="button" id="bCamada">Ruas</button><p id="pEscolha">Aproxime e toque no ponto.</p><button type="button" id="bFecha">Cancelar</button><button type="button" id="bUsa" disabled>Usar este ponto</button></div></div>
+<div id="config"><form id="fc" novalidate autocomplete="off">
+ <h1>Órbita</h1>
+ <aside id="instalar" hidden><p id="comoInst"></p><div><button id="bInst" hidden>Instalar</button><button id="bFecha">Agora não</button></div></aside>
+ <div class="fmt inteiro" role="group" aria-label="Tipo de coordenada"><button type="button" data-g="gms">GMS</button><button type="button" data-g="gmc">GMC</button><button type="button" data-g="mgrs">MGRS</button><button type="button" data-g="dec">Decimal</button></div>
+ <div class="inteiro" id="masc">
+  <p class="tit">Coordenada do centro <small id="cEx"></small></p>
+  <div id="mGeo">
+   <div class="hemi"><button type="button" data-h="N">N</button><button type="button" data-h="S">S</button><input id="mLat" inputmode="numeric" aria-label="Latitude"></div>
+   <div class="hemi"><button type="button" data-h="E">E</button><button type="button" data-h="W">W</button><input id="mLon" inputmode="numeric" aria-label="Longitude"></div>
+  </div>
+  <div id="mGrid" hidden>
+   <label>Fuso e faixa<input id="mZona" maxlength="3" placeholder="23K" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+   <label>Quadrado<input id="mQuad" maxlength="2" placeholder="LP" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>
+   <label>Leste (E)<input id="mE" inputmode="numeric" maxlength="5" placeholder="28700"></label>
+   <label>Norte (N)<input id="mN" inputmode="numeric" maxlength="5" placeholder="96900"></label>
+  </div>
+  <div class="botoes"><button type="button" id="bMapa">Escolher no mapa</button><button type="button" id="bAqui">Minha posição</button><button type="button" id="bColar" aria-pressed="false">Colar coordenada inteira</button></div>
+ </div>
+ <label class="inteiro" id="lColar" hidden>Coordenada completa<input id="c-centro" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
+ <p class="inteiro" id="cLida" role="status"></p>
+ <label id="lElev" class="inteiro" hidden>Elevação do terreno no ponto <small>em pés: não consegui ler no mapa</small><input id="c-elev" inputmode="numeric"></label>
+ <p class="inteiro" id="cErro" role="alert"></p>
+ <button type="button" class="inteiro" id="bJa">Usar minha posição atual</button>
+ <button class="abrir inteiro" id="bPronto">Iniciar órbita</button>
+ <div class="inteiro"><details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details></div>
+ <p class="nota inteiro"><a id="outra" href="drone/" style="color:var(--orb);font-weight:700">Abrir a versão para drone (metros)</a></p>
+ <p class="nota inteiro">Ao abrir a vista, o local vai para o Google: não use coordenada sigilosa. O mapa de escolha também usa o Google. Para estudo e familiarização, não para voo real.</p>
+</form></div>
+<style>
+#config{position:fixed;inset:0;z-index:40;overflow-y:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+#config[hidden]{display:none}#fc{max-width:620px;margin:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;align-items:end}
+#fc .inteiro,#fc h1,#fc #instalar{grid-column:1/-1;margin:0}#fc input:focus{border-color:var(--orb)}#fc input{font-size:18px;font-weight:700}#cLida{font-size:14px;min-height:21px}#cErro{color:var(--orb);font-weight:700}#cErro:empty{display:none}label[hidden],button[hidden]{display:none!important}
+#bPronto{border:0;min-height:56px;font-size:20px}
+#masc{display:grid;gap:8px}#masc .tit{margin:0;font-weight:700;font-size:15px}#masc .tit small{font-weight:400}
+#mGeo{display:grid;gap:8px}#mGeo[hidden],#mGrid[hidden]{display:none}
+.hemi{display:grid;grid-template-columns:52px 52px minmax(0,1fr);gap:6px}.hemi button{font-weight:700;font-size:18px}.hemi input{margin:0}
+#fc .hemi button[aria-pressed=true]{background:var(--orb);color:var(--on);border-color:var(--orb)}
+#mGrid{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr;gap:6px;align-items:end}
+.botoes{display:flex;flex-wrap:wrap;gap:8px}#bColar,#bMapa{min-height:40px;padding:4px 12px;font-size:14px}#bMapa{border-color:var(--orb);color:var(--orb);font-weight:700}
+#escolha{position:fixed;inset:0;z-index:45;background:var(--bg);display:flex;flex-direction:column}#escolha[hidden]{display:none}#lmapa{flex:1;min-height:0;background:#1a211c}
+.barra{display:flex;gap:8px;align-items:center;padding:8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
+.barra p{flex:1;margin:0;font-size:13px;line-height:1.3}.barra button{min-height:40px;padding:4px 10px;font-size:14px}#bUsa{background:var(--orb);color:var(--on);border:0;font-weight:700}#bUsa:disabled{opacity:.4}
+.topo{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}.topo h1{margin:0}#bVolta,#bNova{min-height:40px;padding:4px 8px}
+#principais #bLinha{grid-column:1/-1}
+#mapa{cursor:grab;-webkit-user-select:none;user-select:none}
+</style>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.PI/180;
+const DRONE=/\/drone\//.test(location.pathname),GUARDA=DRONE?'orbitaDrone':'orbita';
+const U=DRONE?{h:1,d:1,H:'m',D:'m',V:'m/s',ph:5,pd:10,hmin:2,hmax:1000,dmin:10,dmax:5000,vmin:1,vmax:30,h0:60,d0:100,v0:8,rh:200,rd:500,cas:0}
+ :{h:.3048,d:1852,H:'ft',D:'NM',V:'nós',ph:100,pd:.1,hmin:100,hmax:45000,dmin:.1,dmax:30,vmin:30,vmax:600,h0:5000,d0:1.4,v0:200,rh:15000,rd:10,cas:1};
+const S=['Norte','Nordeste','Leste','Sudeste','Sul','Sudoeste','Oeste','Noroeste'],A=['N','NE','L','SE','S','SO','O','NO'];
+const campos=['centro','dist','elev','alt','vel'];
+const ini={centro:'-23.5275, -46.6786',dist:'2',elev:'2390',alt:'2600',vel:'200',ref:'agl',curva:-1,b:0,fmt:'dec',sel:0};
+let zoom=0,e={...ini},digitando=false,cena,mapa,carrega,voando=false,gira=0,sobe=0,fov=60;
+const num=t=>{t=String(t).trim().replace(',','.');return /^-?\d+(\.\d+)?$/.test(t)?+t:NaN};
+// UTM (WGS84, série de Krüger) e MGRS
+const Wa=6378137,f=1/298.257223563,nn=f/(2-f),Au=Wa/(1+nn)*(1+nn*nn/4+nn**4/64),k0=.9996,ec=Math.sqrt(f*(2-f));
+const al=[nn/2-2*nn*nn/3+5*nn**3/16,13*nn*nn/48-3*nn**3/5,61*nn**3/240],be=[nn/2-2*nn*nn/3+37*nn**3/96,nn*nn/48+nn**3/15,17*nn**3/480],de=[2*nn-2*nn*nn/3-2*nn**3,7*nn*nn/3-8*nn**3/5,56*nn**3/15];
+function utm(la,lo,z){
+ const t=Math.sinh(Math.atanh(Math.sin(la*R))-ec*Math.atanh(ec*Math.sin(la*R))),d=(lo-(z*6-183))*R,x=Math.atan2(t,Math.cos(d)),y=Math.atanh(Math.sin(d)/Math.hypot(1,t));
+ let X=x,Y=y;al.forEach((a,i)=>{const j=2*(i+1);X+=a*Math.sin(j*x)*Math.cosh(j*y);Y+=a*Math.cos(j*x)*Math.sinh(j*y)});
+ return[500000+k0*Au*Y,k0*Au*X+(la<0?1e7:0)];
+}
+function geo(E,N,z,sul){
+ const x=(N-(sul?1e7:0))/(k0*Au),y=(E-500000)/(k0*Au);
+ let X=x,Y=y;be.forEach((b,i)=>{const j=2*(i+1);X-=b*Math.sin(j*x)*Math.cosh(j*y);Y-=b*Math.cos(j*x)*Math.sinh(j*y)});
+ const c=Math.asin(Math.sin(X)/Math.cosh(Y));let la=c;de.forEach((d,i)=>la+=d*Math.sin(2*(i+1)*c));
+ return[la/R,z*6-183+Math.atan2(Math.sinh(Y),Math.cos(X))/R];
+}
+const FX='CDEFGHJKLMNPQRSTUVWX',COL=['STUVWXYZ','ABCDEFGH','JKLMNPQR'],LIN='ABCDEFGHJKLMNPQRSTUV';
+function paraMgrs(la,lo){
+ if(la<-80||la>84)return null;
+ const z=Math.min(60,Math.floor((lo+180)/6)+1),[E,N]=utm(la,lo,z),d=v=>String(Math.floor(v%1e5)).padStart(5,'0');
+ return`${String(z).padStart(2,'0')}${FX[Math.min(19,Math.floor((la+80)/8))]} ${COL[z%3][Math.floor(E/1e5)-1]}${LIN[(Math.floor(N/1e5)+(z%2?0:5))%20]} ${d(E)} ${d(N)}`;
+}
+function deMgrs(t){
+ const m=t.replace(/^\s*MGRS\s*:?/,'').replace(/[^0-9A-Z]/g,'').match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d*)$/);
+ if(!m)return;
+ const z=+m[1],q=m[5].length/2,fx=FX.indexOf(m[2]),col=COL[z%3].indexOf(m[3]),lin=LIN.indexOf(m[4]);
+ if(z<1||z>60||col<0||q<1||q>5||q%1)return null;
+ const u=10**(5-q),E=(col+1)*1e5+(+m[5].slice(0,q)+.5)*u,min=fx*8-80,sul=min<0;
+ let N=((lin-(z%2?0:5)+20)%20)*1e5+(+m[5].slice(q)+.5)*u;
+ const piso=Math.floor(utm(min,z*6-183,z)[1]/1e5)*1e5;while(N<piso)N+=2e6;
+ const[la,lo]=geo(E,N,z,sul);
+ return la>=min-1&&la<=min+(fx===19?12:8)+1?ok(la,lo):null;
+}
+function escreve([la,lo],f){
+ if(f==='mgrs'){const m=paraMgrs(la,lo);if(m)return m}
+ if(f==='gms'||f==='gmc'){
+  const um=(v,h,n)=>{const q=f==='gms'?36000:60000;let t=Math.round(Math.abs(v)*q);const g=Math.floor(t/q);t-=g*q;
+   return h+String(g).padStart(n,'0')+' '+(f==='gms'?String(Math.floor(t/600)).padStart(2,'0')+' '+((t%600)/10).toFixed(1).padStart(4,'0'):(t/1000).toFixed(3).padStart(6,'0'))};
+  return um(la,la<0?'S':'N',2)+' '+um(lo,lo<0?'W':'E',3);
+ }
+ return la.toFixed(5)+', '+lo.toFixed(5);
+}
+function coord(t){
+ t=t.toUpperCase().trim();
+ const g=/^\s*(MGRS\b)?[\s:]*\d{1,2}\s*[C-HJ-NP-X][\s\-\/.]*[A-HJ-NP-Z][A-HJ-NP-V][0-9\s\-.,\/\u200B]*$/.test(t)?deMgrs(t):undefined;if(g!==undefined)return g;
+ const h=t.match(/[NSLEWO]/g);
+ if(h){
+  if(h.length!==2||!/[NS]/.test(h[0])||!/[LEWO]/.test(h[1]))return null;
+  const p=/^[NS]/.test(t)?t.split(/[LEWO]/):t.split(/[NS]/);
+  const v=p.slice(0,2).map(x=>{const n=(x.replace(/(\d),(\d)/g,'$1.$2').match(/\d+(\.\d+)?/g)||[]).map(Number);
+   return n.length&&n.length<4&&(n[1]||0)<60&&(n[2]||0)<60?n[0]+(n[1]||0)/60+(n[2]||0)/3600:NaN});
+  return ok(h[0]==='S'?-v[0]:v[0],/[WO]/.test(h[1])?-v[1]:v[1]);
+ }
+ let n=t.match(/^(-?\d+(?:\.\d+)?)[\s,;]+(-?\d+(?:\.\d+)?)$/)||t.match(/^(-?\d+,\d+)[\s,;]+(-?\d+,\d+)$/);
+ return n?ok(num(n[1]),num(n[2])):null;
+}
+const ok=(a,o)=>Math.abs(a)<=85&&Math.abs(o)<=180?[a,o]:null;
+const mod=x=>((x%360)+360)%360,tres=x=>String(Math.round(mod(x))||360).padStart(3,'0')+'°';
+const br=(x,d=0)=>x.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d});
+// Declinação magnética (World Magnetic Model WMM2025, NOAA/BGS), válida até 2030
+const WMM=[[-29351.8,0,12,0],[-1410.8,4545.4,9.7,-21.5],[-2556.6,0,-11.6,0],[2951.1,-3133.6,-5.2,-27.7],[1649.3,-815.1,-8,-12.1],[1361,0,-1.3,0],[-2404.1,-56.6,-4.2,4],[1243.8,237.5,0.4,-0.3],[453.6,-549.5,-15.6,-4.1],[895,0,-1.6,0],[799.5,278.6,-2.4,-1.1],[55.7,-133.9,-6,4.1],[-281.1,212,5.6,1.6],[12.1,-375.6,-7,-4.4],[-233.2,0,0.6,0],[368.9,45.4,1.4,-0.5],[187.2,220.2,0,2.2],[-138.7,-122.9,0.6,0.4],[-142,43,2.2,1.7],[20.9,106.1,0.9,1.9],[64.4,0,-0.2,0],[63.8,-18.4,-0.4,0.3],[76.9,16.8,0.9,-1.6],[-115.7,48.8,1.2,-0.4],[-40.9,-59.8,-0.9,0.9],[14.9,10.9,0.3,0.7],[-60.7,72.7,0.9,0.9],[79.5,0,-0,0],[-77,-48.9,-0.1,0.6],[-8.8,-14.4,-0.1,0.5],[59.3,-1,0.5,-0.8],[15.8,23.4,-0.1,0],[2.5,-7.4,-0.8,-1],[-11.1,-25.1,-0.8,0.6],[14.2,-2.3,0.8,-0.2],[23.2,0,-0.1,0],[10.8,7.1,0.2,-0.2],[-17.5,-12.6,0,0.5],[2,11.4,0.5,-0.4],[-21.7,-9.7,-0.1,0.4],[16.9,12.7,0.3,-0.5],[15,0.7,0.2,-0.6],[-16.8,-5.2,-0,0.3],[0.9,3.9,0.2,0.2],[4.6,0,-0,0],[7.8,-24.8,-0.1,-0.3],[3,12.2,0.1,0.3],[-0.2,8.3,0.3,-0.3],[-2.5,-3.3,-0.3,0.3],[-13.1,-5.2,0,0.2],[2.4,7.2,0.3,-0.1],[8.6,-0.6,-0.1,-0.2],[-8.7,0.8,0.1,0.4],[-12.9,10,-0.1,0.1],[-1.3,0,0.1,0],[-6.4,3.3,0,0],[0.2,0,0.1,-0],[2,2.4,0.1,-0.2],[-1,5.3,-0,0.1],[-0.6,-9.1,-0.3,-0.1],[-0.9,0.4,0,0.1],[1.5,-4.2,-0.1,0],[0.9,-3.8,-0.1,-0.1],[-2.7,0.9,-0,0.2],[-3.9,-9.1,-0,-0],[2.9,0,0,0],[-1.5,0,-0,-0],[-2.5,2.9,0,0.1],[2.4,-0.6,0,-0],[-0.6,0.2,0,0.1],[-0.1,0.5,-0.1,-0],[-0.6,-0.3,0,-0],[-0.1,-1.2,-0,0.1],[1.1,-1.7,-0.1,-0],[-1,-2.9,-0.1,0],[-0.2,-1.8,-0.1,0],[2.6,-2.3,-0.1,0],[-2,0,0,0],[-0.2,-1.3,0,-0],[0.3,0.7,-0,0],[1.2,1,-0,-0.1],[-1.3,-1.4,-0,0.1],[0.6,-0,-0,-0],[0.6,0.6,0.1,-0],[0.5,-0.1,-0,-0],[-0.1,0.8,0,0],[-0.4,0.1,0,-0],[-0.2,-1,-0.1,-0],[-1.3,0.1,-0,0],[-0.7,0.2,-0.1,-0.1]];
+function declinacao(la,lo,ano){
+ const f=la*R,l=lo*R,e2=.00669437999014,Rc=6378137/Math.sqrt(1-e2*Math.sin(f)**2),p=Rc*Math.cos(f),z=Rc*(1-e2)*Math.sin(f),rr=Math.hypot(p,z),fc=Math.asin(z/rr),x=Math.sin(fc),c=Math.cos(fc),P=[[1]],D=[[0]],t=ano-2025;
+ let X=0,Y=0,Z=0,i=0;
+ for(let n=1;n<=12;n++){P[n]=[];D[n]=[];const q=(6371200/rr)**(n+2);
+  for(let m=0;m<=n;m++){
+   if(m===n){const k=n===1?1:Math.sqrt((2*n-1)/(2*n));P[n][n]=k*c*P[n-1][n-1];D[n][n]=k*(c*D[n-1][n-1]-x*P[n-1][n-1])}
+   else{const a=Math.sqrt((n-1)**2-m*m)||0,b=Math.sqrt(n*n-m*m),P2=m<=n-2?P[n-2][m]:0,D2=m<=n-2?D[n-2][m]:0;
+    P[n][m]=((2*n-1)*x*P[n-1][m]-a*P2)/b;D[n][m]=((2*n-1)*(c*P[n-1][m]+x*D[n-1][m])-a*D2)/b}
+   const[g0,h0,gd,hd]=WMM[i++],g=g0+t*gd,h=h0+t*hd,k=g*Math.cos(m*l)+h*Math.sin(m*l);
+   X-=q*k*D[n][m];Y+=q*m*(g*Math.sin(m*l)-h*Math.cos(m*l))*P[n][m]/c;Z-=(n+1)*q*k*P[n][m];
+  }}
+ return Math.atan2(Y,X*Math.cos(fc-f)-Z*Math.sin(fc-f))/R;
+}
+const agora=()=>{const d=new Date(),a=d.getFullYear();return a+(d-new Date(a,0,1))/31557600000};
+let dmv=[null,0];
+// declinação no centro atual (graus, leste positivo); proa magnética = verdadeira - declinação
+function dm(){const c=coord(e.centro);if(c){const k=c.join();if(k!==dmv[0])dmv=[k,declinacao(c[0],c[1],agora())]}return dmv[1]}
+const mag=x=>x-dm();
+function calc(){
+ const c=coord(e.centro),d=num(e.dist),el=num(e.elev),al=num(e.alt),v=num(e.vel);
+ if(!c)return{erro:'Não entendi a coordenada do centro.'};
+ if(!(d>=U.dmin&&d<=U.dmax))return{erro:`Use uma distância entre ${br(U.dmin,U.cas)} e ${U.dmax} ${U.D}.`};
+ if(!(el>=-1500&&el<=20000))return{erro:'Confira a altura do terreno no centro.'};
+ if(!(v>=U.vmin&&v<=U.vmax))return{erro:`Use uma velocidade entre ${U.vmin} e ${U.vmax} ${U.V}.`};
+ const h=e.ref==='msl'?al-el:al;
+ if(!(h>=U.hmin&&h<=60000))return{erro:`A altura precisa ser de pelo menos ${U.hmin} ${U.H} acima do centro.`};
+ const dm=d*U.d,hm=h*U.h-dm*dm/12742000,range=Math.hypot(dm,hm),tilt=Math.atan2(dm,hm)/R,b=e.b,ms=DRONE?v:v*1852/3600;
+ return{c,h,range,tilt,b,proaC:mod(b+180),proa:mod(b+90*e.curva),volta:2*Math.PI*dm/ms,banca:Math.atan(ms*ms/(9.80665*dm))/R,
+  alvo:[c[1],c[0],el*U.h],
+  url:`https://earth.google.com/web/@${c[0].toFixed(6)},${c[1].toFixed(6)},${(el*U.h).toFixed(1)}a,${range.toFixed(1)}d,60y,${mod(b+180)}h,${tilt.toFixed(2)}t,0r`};
+}
+function pinta(){
+ const r=calc(),bm=mod(mag(e.b)),perto=Math.round(bm/45)%8,P=(b,q)=>[180+q*Math.sin(b*R),180-q*Math.cos(b*R)];
+ const b=bm,[x,y]=P(b,120),proa=mod(b+90*e.curva);
+ const lado=s=>{const a=(b+180+s*30)*R;return[x+230*Math.sin(a),y-230*Math.cos(a)].map(k=>k.toFixed(1)).join(',')};
+ $('mapa').innerHTML=`<defs><clipPath id="cl"><circle cx="180" cy="180" r="120"/></clipPath></defs>
+ <circle cx="180" cy="180" r="120" fill="none" stroke="var(--orb)" stroke-width="3"/>
+ <polygon id="cone" points="${x.toFixed(1)},${y.toFixed(1)} ${lado(-1)} ${lado(1)}" fill="var(--area)" clip-path="url(#cl)"/>
+ <path d="M180 170v20M170 180h20" stroke="var(--ink)" stroke-width="3"/>`+
+ A.map((t,i)=>{const[u,w]=P(i*45,154),[k,l]=P(i*45,120),s=i===perto,pt=s&&Math.abs(((b-i*45+540)%360)-180)<8;return`<g role="button" tabindex="0" data-i="${i}" aria-pressed="${s}" aria-label="Setor ${S[i]}"><circle cx="${u}" cy="${w}" r="24" fill="${s?'var(--orb)':'transparent'}"/><text x="${u}" y="${w}" fill="${s?'var(--on)':'var(--ink)'}">${t}</text>${pt?'':`<circle cx="${k}" cy="${l}" r="5" fill="var(--orb)"/>`}</g>`}).join('')+
+ `<line id="eixo" x1="180" y1="180" x2="${P(mag(e.sel),120)[0].toFixed(1)}" y2="${P(mag(e.sel),120)[1].toFixed(1)}" stroke="#ff6b6b" stroke-width="5" stroke-linecap="round"/>`+
+ `<path id="av" d="M0-16 11 13 0 7-11 13Z" fill="var(--ink)" transform="translate(${x} ${y}) rotate(${proa})"/>`;
+ $('erro').textContent=r.erro||'';$('abrir').hidden=!!r.erro;
+ $('conta').innerHTML='';
+ if(!r.erro){
+  $('abrir').href=r.url;$('abrir').textContent='Abrir no Google Earth: setor '+S[perto]+', proa '+tres(b+180)+'M';
+  const s=Math.round(r.volta);
+  for(const[k,v]of[['Altura sobre o centro',br(r.h)+' '+U.H],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/U.d,DRONE?0:2)+' '+U.D],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°'],['Declinação magnética',br(Math.abs(dm()),1)+'° '+(dm()<0?'W':'E')]]){
+   const a=document.createElement('dt'),d=document.createElement('dd');a.textContent=k;d.textContent=v;$('conta').append(a,d)}
+ }
+ $('bLado').textContent=e.curva<0?'⇄ Esquerda':'⇄ Direita';
+ for(const b of document.querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',b.dataset.f===e.fmt);
+ $('exemplo').textContent='ex.: '+escreve([-23.5275,-46.6786],e.fmt);
+ for(const[i,v]of[['msl',e.ref==='msl'],['agl',e.ref==='agl'],['esq',e.curva<0],['dir',e.curva>0]])$(i).setAttribute('aria-pressed',v);
+ for(const[i,v]of[['proa',proa],['proaC',b+180]])if(document.activeElement!==$(i)||!digitando)$(i).value=tres(v).slice(0,3);
+ if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' '+U.D;$('vDist').textContent=br(num(e.dist)||0,U.cas)+' '+U.D;$('rD').max=Math.max(U.rd,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(U.rh,Math.ceil(r.h/U.ph)*U.ph);$('rH').value=Math.round(r.h/100)*100}$('vAlt').textContent=r.erro?'--':br(r.h)+' '+U.H}
+ try{localStorage[GUARDA]=JSON.stringify(e)}catch{}
+}
+let perfil=false,gp=0,vista=0;
+function saiPerfil(){if(perfil){perfil=false;gp=gira=sobe=zoom=0;fov=60}}
+const muda=o=>{Object.assign(e,o);if('b'in o){e.sel=o.b;saiPerfil()}$('erroP').textContent='';pinta();if(cena)camera()};
+function comeca(d){
+ let g={};try{g=JSON.parse(localStorage[GUARDA]||'{}')}catch{}
+ e={...ini,...g,...(d&&d.centro!==undefined?d:{})};
+ if(!(e.b>=0&&e.b<360))e.b=0;
+ if(!g.sm){e.b=mod(Math.round(e.b/45)*45+dm());e.sm=1}
+ if(e.ref==='msl'){e.alt=String(Math.max(100,Math.round((num(e.alt)-num(e.elev))/100)*100)||2600);e.ref='agl'}
+ e.sel=e.b;
+ for(const c of campos)$(c).value=e[c];pinta();
+}
+for(const[i,f]of[['proa',v=>v+dm()-90*e.curva],['proaC',v=>v+dm()-180]]){
+ $(i).addEventListener('input',()=>{const v=num($(i).value);digitando=true;
+  if(v>=0&&v<=360)muda({b:mod(f(v))});else $('erroP').textContent='Digite uma proa de 0 a 360.';digitando=false});
+ $(i).addEventListener('blur',()=>{$('erroP').textContent='';pinta()});
+}
+for(const c of campos)$(c).addEventListener('input',()=>muda({[c]:$(c).value}));
+for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{const c=coord(e.centro),f=b.dataset.f;if(c){const t=escreve(c,f);$('centro').value=t;muda({fmt:f,centro:t})}else muda({fmt:f})};
+$('msl').onclick=()=>muda({ref:'msl'});$('agl').onclick=()=>muda({ref:'agl'});
+$('bLado').onclick=()=>{saiPerfil();muda({curva:-e.curva})};
+$('esq').onclick=()=>muda({curva:-1});$('dir').onclick=()=>muda({curva:1});
+const mover=b=>{if(voando)para();saiPerfil();gira=sobe=0;e.b=mod(b);pinta();if(cena)camera()};
+const anda=k=>mover(Math.round(mag(e.b)/45)*45+k*e.curva*45+dm());
+$('prox').onclick=()=>anda(1);$('ant').onclick=()=>anda(-1);
+const alvo=v=>v.target.closest('[data-i]');
+// ponto do toque no diagrama: ângulo a partir do centro e distância (raio da órbita = 120)
+const noMapa=(x,y)=>{const q=$('mapa').getBoundingClientRect(),v=$('mapa').viewBox.baseVal,k=Math.min(q.width/v.width,q.height/v.height),
+ px=v.x+(x-q.left-(q.width-v.width*k)/2)/k-180,py=v.y+(y-q.top-(q.height-v.height*k)/2)/k-180;
+ return{a:Math.atan2(px,-py)/R,d:Math.hypot(px,py)}};
+let arrasta=false;
+$('mapa').addEventListener('touchstart',v=>{const d=noMapa(v.touches[0].clientX,v.touches[0].clientY).d;if(d>70&&d<185)v.preventDefault()},{passive:false});
+$('mapa').addEventListener('pointerdown',v=>{const g=alvo(v),q=noMapa(v.clientX,v.clientY);
+ if(g){mover(g.dataset.i*45+dm());if(q.d>140)return}else if(q.d<70||q.d>185)return;
+ arrasta=true;$('mapa').setPointerCapture(v.pointerId);if(!g)mover(q.a+dm())});
+$('mapa').addEventListener('pointermove',v=>{if(arrasta)mover(noMapa(v.clientX,v.clientY).a+dm())});
+for(const n of['pointerup','pointercancel'])$('mapa').addEventListener(n,()=>arrasta=false);
+$('mapa').addEventListener('keydown',v=>{const g=alvo(v);if(g&&(v.key==='Enter'||v.key===' ')){v.preventDefault();const i=+g.dataset.i;mover(i*45+dm());$('mapa').querySelector(`[data-i="${i}"]`).focus()}});
+comeca();
+// ---- Voo na tela (só com chave do Google) ----
+const temChave=()=>(typeof CHAVE==='string'&&CHAVE)||$('chave').value.trim();
+const botao=()=>{$('bLiga').hidden=!temChave()||!!cena};
+if(typeof CHAVE==='string'&&CHAVE)$('ativa').hidden=true;else try{$('chave').value=localStorage.chaveGoogle||''}catch{}
+$('chave').addEventListener('input',()=>{try{localStorage.chaveGoogle=$('chave').value.trim()}catch{}botao()});botao();
+const V='https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';
+const lib=()=>carrega??=new Promise((sim,nao)=>{window.CESIUM_BASE_URL=V;const t=document.createElement('script');t.src=V+'Cesium.js';t.onload=sim;t.onerror=()=>{carrega=null;t.remove();nao(Error('rede'))};document.head.append(t)});
+function camera(){
+ const r=calc();if(r.erro)return;
+ const c=cena.scene.camera;c.frustum.fov=fov*R;
+ // no perfil a câmera fica no través do começo da rampa: 90° com o eixo, na mesma distância e altura
+ let alvo=r.alvo,proaCam=r.proaC;
+ if(perfil){
+  const a=num(e.dist)*U.d/6371000,la=r.c[0]*R,b=e.sel*R,la2=Math.asin(Math.sin(la)*Math.cos(a)+Math.cos(la)*Math.sin(a)*Math.cos(b)),
+   lo2=r.c[1]*R+Math.atan2(Math.sin(b)*Math.sin(a)*Math.cos(la),Math.cos(a)-Math.sin(la)*Math.sin(la2));
+  alvo=[lo2/R,la2/R,r.alvo[2]];proaCam=mod(e.sel+180-90*e.curva+gp);
+ }
+ c.lookAt(Cesium.Cartesian3.fromDegrees(...alvo),new Cesium.HeadingPitchRange(proaCam*R,(r.tilt-90)*R,r.range));
+ c.lookAtTransform(Cesium.Matrix4.IDENTITY);
+ sobe=Math.max(-89-(r.tilt-90),Math.min(20-(r.tilt-90),sobe));
+ if(gira)c.look(Cesium.Cartesian3.normalize(c.positionWC,new Cesium.Cartesian3()),gira*R);
+ if(sobe)c.lookUp(sobe*R);
+ $('vProa').textContent=tres(mag(e.sel+180))+'M';$('rProa').value=Math.round(mod(mag(e.sel+180)))%360;linha(r);linhaAr(r);if(r.c.join()!==manual)terreno(r.c);$('vZoom').textContent=br(60/fov,1)+'×';
+ $('hud').textContent=perfil?`Perfil${gp?'':', 90° com o eixo'}   Olhando ${tres(mag(proaCam))}M`:`${S[Math.round(mod(mag(e.b))/45)%8]}   Proa ${tres(mag(r.proa))}M`;
+ vista=mod(mag(proaCam)+gira);
+ $('rg').setAttribute('transform',`rotate(${-vista} 50 50)`);$('rEixo').setAttribute('transform',`rotate(${mag(e.sel+180)} 50 50)`);$('rv').textContent=tres(vista);
+ cena.scene.requestRender();
+}
+// rosa dos ventos: girar roda a vista em volta do ponto olhado; um toque volta para o norte
+{
+ const rosa=$('rosa'),ang=v=>{const q=rosa.getBoundingClientRect();return Math.atan2(v.clientX-q.left-q.width/2,q.top+q.height/2-v.clientY)/R};
+ let pega=null;
+ const vira=h=>{if(perfil){gira=0;gp=mod(h+dm()-(e.sel+180-90*e.curva));camera()}else mover(h+180+dm())};
+ rosa.addEventListener('pointerdown',v=>{if(!cena)return;if(voando)para();rosa.setPointerCapture(v.pointerId);pega={a:ang(v),h:vista,girou:false}});
+ rosa.addEventListener('pointermove',v=>{if(!pega)return;const d=((ang(v)-pega.a+540)%360)-180;if(!pega.girou&&Math.abs(d)<4)return;pega.girou=true;vira(mod(pega.h-d))});
+ rosa.addEventListener('pointerup',()=>{if(pega&&!pega.girou)vira(0);pega=null});
+ rosa.addEventListener('pointercancel',()=>pega=null);
+}
+const rotulo=t=>$('bVoo').textContent=$('bVoo2').textContent=t;
+setInterval(()=>{if(cena&&linhaPrim&&!linhaPrim.ready)cena.scene.requestRender()},100);
+function para(){voando=false;rotulo('Iniciar órbita');pinta()}
+let ult=0,pint=0;
+function passo(t){
+ if(!voando)return;
+ const r=calc();if(r.erro){para();return}
+ const dt=Math.min(.1,(t-ult)/1000);ult=t;
+ const antes=Math.round(mod(mag(e.b))/45)%8;
+ e.b=mod(e.b+e.curva*360/r.volta*$('ritmo').value*dt);camera();
+ if(Math.round(mod(mag(e.b))/45)%8!==antes)pinta();
+ else if(t-pint>100){pint=t;
+  const bm=mag(e.b),x=180+120*Math.sin(bm*R),y=180-120*Math.cos(bm*R),k=d=>{const a=(bm+180+d*30)*R;return(x+230*Math.sin(a))+','+(y-230*Math.cos(a))};
+  $('av').setAttribute('transform',`translate(${x} ${y}) rotate(${mag(r.proa)})`);$('cone').setAttribute('points',`${x},${y} ${k(-1)} ${k(1)}`);
+  $('proa').value=tres(mag(r.proa)).slice(0,3);$('proaC').value=tres(mag(r.proaC)).slice(0,3)}
+ requestAnimationFrame(passo);
+}
+$('bVoo').onclick=()=>{if(voando)return para();if(perfil){saiPerfil();camera()}voando=true;rotulo('Parar órbita');ult=performance.now();requestAnimationFrame(passo)};
+$('bVoo2').onclick=()=>$('bVoo').click();
+const parte=()=>{if(!voando&&$('config').hidden)$('bVoo').click()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&voando)para()});
+for(const i of['proa','proaC'])$(i).addEventListener('focus',()=>{if(voando)para()});
+$('bCentro').onclick=()=>{gira=sobe=0;camera()};
+$('rDist').oninput=()=>{const v=$('rDist').value.replace('.',',');$('dist').value=v;muda({dist:v})};
+function toque(d){
+ if(d.z){let z=Math.max(Math.min(-25.6,zoom),Math.min(100,zoom+d.z*10));if((zoom<0&&z>0)||(zoom>0&&z<0))z=0;zoom=z;fov=60*Math.pow(1/15,zoom/100);camera()}
+ else if(d.a){const base=e.ref==='msl'?num(e.elev)||0:0,h=Math.max(U.hmin,Math.min(U.hmax,Math.round(((num(e.alt)||0)-base+Math.sign(d.a)*U.ph)/U.ph)*U.ph)),v=String(Math.round(base+h));$('alt').value=v;muda({alt:v})}
+ else if(d.d){const v=String(+Math.max(U.dmin,Math.min(U.dmax,Math.round((num(e.dist)||0)/U.pd+Math.sign(d.d))*U.pd)).toFixed(1)).replace('.',',');$('dist').value=v;muda({dist:v})}
+ else if(d.p){if(voando)para();muda({b:mod(Math.round(mag(e.sel+180))+ +d.p+dm()-180)})}
+}
+$('rProa').oninput=()=>{const v=+$('rProa').value;if(voando)para();muda({b:mod(v+dm()-180)})};
+$('rH').oninput=()=>{const v=String(Math.round((e.ref==='msl'?num(e.elev)||0:0)+ +$('rH').value));$('alt').value=v;muda({alt:v})};
+$('rD').oninput=()=>{const v=String(+(+$('rD').value).toFixed(1)).replace('.',',');$('dist').value=v;muda({dist:v})};
+$('bOlha').onclick=()=>{saiPerfil();gira=sobe=0;camera()};
+$('bSel').onclick=()=>{if(voando)para();gira=sobe=0;muda({b:e.sel})};
+// perfil: olhando para o começo da rampa, a 90° do eixo, do lado de 90° antes na curva
+function aponta(){
+ const r=calc();if(r.erro)return;
+ const t=cena.canvas,w=t.clientWidth,h=t.clientHeight,maior=Math.max(w,h),
+  baixo=r.h*U.h/(num(e.dist)*U.d);// tangente do ângulo até o centro, abaixo da rampa
+ const meio=Math.atan(baixo)/2; // o começo da rampa fica um pouco acima do meio da tela
+ fov=Math.min(130,Math.max(60,2*Math.atan(1.15*Math.max(1.25*maior/w,1.4*Math.tan(meio)*maior/h)/1.15)/R));
+ zoom=-100*Math.log(fov/60)/Math.log(15);
+ gira=0;sobe=90-r.tilt-meio/R;camera();
+}
+$('bPerfil').onclick=()=>{
+ if(!cena)return;if(voando)para();
+ perfil=true;gp=0;e.b=mod(e.sel-90*e.curva);pinta();aponta();
+};
+// linha no chão: do ponto da órbita na proa escolhida até o centro
+let lido='',espera=0,manual='';
+function terreno(c){
+ const k=c.join();if(k===lido)return;lido=k;clearTimeout(espera);
+ espera=setTimeout(async()=>{
+  $('estado').textContent='Lendo o terreno';
+  const gira_=setInterval(()=>cena.scene.requestRender(),50);let h;
+  try{
+   const fora=[linhaPrim,linha3d&&linha3d._polylineCollection,pontos,cortina,riscos].filter(Boolean);
+   const r=await Promise.race([cena.scene.sampleHeightMostDetailed([Cesium.Cartographic.fromDegrees(c[1],c[0])],fora),new Promise(x=>setTimeout(()=>x([]),20000))]);
+   h=r[0]&&r[0].height;
+  }catch{}
+  clearInterval(gira_);
+  if(k!==lido)return;
+  if(Number.isFinite(h)){
+   $('estado').textContent='';$('lElev').hidden=true;
+   e.elev=String(Math.round(h/U.h));$('elev').value=e.elev;pinta();camera();
+  }else{
+   lido='';if(voando)para();$('estado').textContent='';$('lElev').hidden=false;$('cErro').textContent='Não consegui ler o terreno. Digite a elevação em pés.';$('c-elev').value='';$('config').hidden=false;manual=k;
+  }
+ },600);
+}
+let linhaOn=true,linhaChave='',linhaPrim=null,linha3d=null,cortina=null,riscos=null,cortinaChave='',ponto=null,pontos=null,pOrb=null;
+function linhaAr(r){
+ const d=num(e.dist)*U.d,hm=r.h*U.h-d*d/12742000,b=e.sel*R,centro=Cesium.Cartesian3.fromDegrees(...r.alvo);
+ pOrb=Cesium.Matrix4.multiplyByPoint(Cesium.Transforms.eastNorthUpToFixedFrame(centro),new Cesium.Cartesian3(d*Math.sin(b),d*Math.cos(b),hm),new Cesium.Cartesian3());
+ const cor=Cesium.Color.fromCssColorString('#4dfa5e');
+ if(!linha3d){
+  linha3d=cena.scene.primitives.add(new Cesium.PolylineCollection()).add({width:3,material:Cesium.Material.fromType('Color',{color:cor})});
+  pontos=cena.scene.primitives.add(new Cesium.PointPrimitiveCollection());
+  ponto=pontos.add({position:pOrb,pixelSize:12,color:cor,outlineColor:Cesium.Color.BLACK,outlineWidth:2,disableDepthTestDistance:Number.POSITIVE_INFINITY});
+ }
+ linha3d.positions=[pOrb,centro];ponto.position=pOrb;
+ const k=[pOrb.x,pOrb.y,pOrb.z,centro.x,centro.y,centro.z].map(Math.round).join();
+ if(k!==cortinaChave){
+  cortinaChave=k;const P=cena.scene.primitives,a=Cesium.Cartographic.fromCartesian(pOrb),o=Cesium.Cartographic.fromCartesian(centro),base=o.height-300;
+  if(cortina)P.remove(cortina);
+  cortina=P.add(new Cesium.Primitive({asynchronous:false,
+   geometryInstances:new Cesium.GeometryInstance({geometry:new Cesium.WallGeometry({positions:[a,o].map(g=>Cesium.Cartesian3.fromRadians(g.longitude,g.latitude)),maximumHeights:[a.height,o.height],minimumHeights:[base,base],vertexFormat:Cesium.PerInstanceColorAppearance.VERTEX_FORMAT}),
+    attributes:{color:Cesium.ColorGeometryInstanceAttribute.fromColor(Cesium.Color.fromCssColorString('#ff6b6b').withAlpha(.28))}}),
+   appearance:new Cesium.PerInstanceColorAppearance({flat:true,translucent:true,closed:false})}));
+  if(!riscos)riscos=P.add(new Cesium.PolylineCollection());
+  riscos.removeAll();
+  for(let i=1;i<=12;i++){
+   const topo=Cesium.Cartesian3.lerp(centro,pOrb,i/12,new Cesium.Cartesian3()),g=Cesium.Cartographic.fromCartesian(topo);
+   riscos.add({positions:[Cesium.Cartesian3.fromRadians(g.longitude,g.latitude,base),topo],width:2,material:Cesium.Material.fromType('Color',{color:Cesium.Color.fromCssColorString('#ff8a8a').withAlpha(.75)})});
+  }
+ }
+ // vista exatamente do ponto, a linha fica de topo (vira um ponto): some ali
+ linha3d.show=ponto.show=cortina.show=riscos.show=linhaOn&&Cesium.Cartesian3.distance(cena.scene.camera.positionWC,pOrb)>(DRONE?5:60);
+}
+function linha(r){
+ const d=num(e.dist)*U.d/6371000,la=r.c[0]*R,lo=r.c[1]*R,b=e.sel*R;
+ const la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(b)),lo2=lo+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));
+ const k=[linhaOn,r.c,d,e.sel].join();if(k===linhaChave)return;linhaChave=k;
+ const P=cena.scene.groundPrimitives;if(linhaPrim){P.remove(linhaPrim);linhaPrim=null}
+ if(!linhaOn||!Cesium.GroundPolylinePrimitive.isSupported(cena.scene))return;
+ const cor=Cesium.Color.fromCssColorString('#4dfa5e'),m=25/6371000,
+  traco=(p,w)=>new Cesium.GeometryInstance({geometry:new Cesium.GroundPolylineGeometry({positions:Cesium.Cartesian3.fromDegreesArray(p),width:w}),attributes:{color:Cesium.ColorGeometryInstanceAttribute.fromColor(cor)}});
+ linhaPrim=P.add(new Cesium.GroundPolylinePrimitive({geometryInstances:[traco([lo2/R,la2/R,r.c[1],r.c[0]],4),traco([r.c[1],r.c[0]-m*4/R,r.c[1],r.c[0]+m*4/R],3),traco([r.c[1]-m*4/R/Math.cos(la),r.c[0],r.c[1]+m*4/R/Math.cos(la),r.c[0]],3)],
+  appearance:new Cesium.PolylineColorAppearance(),classificationType:Cesium.ClassificationType.CESIUM_3D_TILE}));
+}
+$('bLinha').onclick=()=>{linhaOn=!linhaOn;$('bLinha').setAttribute('aria-pressed',linhaOn);camera()};
+let rep=0,rep2=0;const solta=()=>{clearTimeout(rep);clearInterval(rep2)};
+for(const b of document.querySelectorAll('.sobre button,.lado button')){
+ b.addEventListener('pointerdown',v=>{v.preventDefault();solta();toque(b.dataset);rep=setTimeout(()=>rep2=setInterval(()=>toque(b.dataset),160),450)});
+ for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,solta);
+ b.addEventListener('click',v=>{if(!v.detail)toque(b.dataset)});
+ b.addEventListener('contextmenu',v=>v.preventDefault());
+}
+const soltos=['bLinha','cProa','cAlt','cDist','cZoom','cVista'];
+function arruma(){const d=$('quadro').classList.contains('cheio')?$('quadro'):$('principais');for(const i of soltos)d.append($(i))}
+arruma();
+function cheia(sim){
+ $('quadro').classList.toggle('cheio',sim);arruma();$('bCheia').textContent=sim?'Sair':'Tela cheia';
+ if(cena){cena.resize();perfil?aponta():camera()}
+}
+$('bHud').onclick=()=>{const v=$('quadro').classList.toggle('limpo');$('bHud').textContent=v?'Mostrar':'Ocultar';$('bHud').setAttribute('aria-pressed',v)};
+$('bCheia').onclick=()=>cheia(!$('quadro').classList.contains('cheio'));
+document.addEventListener('keydown',v=>{if(v.key==='Escape')cheia(false)});
+let dedo=null;const T=$('tres');
+T.addEventListener('pointerdown',v=>{if(!cena)return;dedo=[v.clientX,v.clientY];T.setPointerCapture(v.pointerId)});
+T.addEventListener('pointermove',v=>{if(!dedo)return;const q=fov/T.clientWidth;gira=((gira-(v.clientX-dedo[0])*q+540)%360)-180;sobe+=(v.clientY-dedo[1])*q;dedo=[v.clientX,v.clientY];camera()});
+for(const n of['pointerup','pointercancel'])T.addEventListener(n,()=>dedo=null);
+$('bLiga').onclick=async()=>{
+ if(calc().erro)return;
+ $('quadro').hidden=false;$('estado').textContent='Carregando a cidade';$('bLiga').disabled=true;scrollTo(0,0);
+ try{
+  await lib();await Cesium.GroundPolylinePrimitive.initializeTerrainHeights();
+  const novo=await Cesium.createGooglePhotorealistic3DTileset({key:temChave(),onlyUsingWithGoogleGeocoder:true},{showCreditsOnScreen:true,cacheBytes:268435456,maximumCacheOverflowBytes:134217728,maximumScreenSpaceError:20});
+  const w=new Cesium.CesiumWidget(T,{globe:false,baseLayer:false,creditContainer:$('creditos'),requestRenderMode:true,maximumRenderTimeChange:Infinity,showRenderLoopErrors:false});
+  w.scene.screenSpaceCameraController.enableInputs=false;w.scene.skyAtmosphere=new Cesium.SkyAtmosphere();w.resolutionScale=Math.min(devicePixelRatio,1.5);
+  mapa=novo;w.scene.primitives.add(mapa);cena=w;let falhas=0;
+  mapa.tileFailed.addEventListener(()=>{if(++falhas===5)$('estado').textContent='Parte da imagem não carregou. Feche e abra de novo.'});
+  w.scene.postRender.addEventListener(()=>{if(mapa.tilesLoaded&&falhas<5)$('estado').textContent=''});
+  $('voo').hidden=false;$('quadro').classList.add('ativo');$('principais').hidden=false;pinta();camera();scrollTo(0,0);parte();
+ }catch(x){
+  $('estado').textContent=(x.statusCode===400||x.statusCode===403?'O Google recusou a chave.':x.statusCode===429?'O limite de voos de hoje acabou.':window.Cesium&&x.statusCode===undefined?'Este aparelho não conseguiu mostrar a vista 3D.':'Não consegui carregar. Confira a internet.')+' Use o botão do Google Earth.';
+ }
+ $('bLiga').disabled=false;botao();
+};
+// ---- Página 1: parâmetros (em branco a cada abertura) ----
+let pronto=false,cfmt=e.fmt;
+// Máscara da coordenada: monta o texto em #c-centro
+let hLat='S',hLon='W',colar=false;
+const FMT={gmc:{la:[2,2,3],lo:[3,2,3],s:[' ','.'],min:[4,5],ex:['23 31.650','046 40.716']},
+ gms:{la:[2,2,2,1],lo:[3,2,2,1],s:[' ',' ','.'],min:[6,7],ex:['23 31 39.0','046 40 43.0']},
+ dec:{la:[2,5],lo:[3,5],s:['.'],min:[2,3],ex:['23.52750','046.67860']}};
+const digitos=t=>t.replace(/\D/g,'');
+function formata(d,g,sep){let out='',i=0;g.forEach((n,k)=>{const p=d.slice(i,i+n);i+=n;if(p)out+=(k?sep[k-1]:'')+p});return out}
+function monta(){
+ if(colar)return;
+ let t='';
+ if(cfmt==='mgrs'){
+  const z=$('mZona').value,q=$('mQuad').value,E=$('mE').value,N=$('mN').value;
+  if(/^\d{1,2}[C-HJ-NP-X]$/.test(z)&&q.length===2&&E.length&&E.length===N.length)t=`${z} ${q} ${E} ${N}`;
+ }else{
+  const F=FMT[cfmt],a=digitos($('mLat').value),o=digitos($('mLon').value);
+  if(a.length>=F.min[0]&&o.length>=F.min[1])t=hLat+$('mLat').value+' '+hLon+$('mLon').value;
+ }
+ $('c-centro').value=t;
+}
+// preenche a máscara a partir de uma coordenada já lida
+function enche(c){
+ if(!c)return;
+ if(cfmt==='mgrs'){const m=paraMgrs(c[0],c[1]);if(m){const p=m.split(' ');[$('mZona').value,$('mQuad').value,$('mE').value,$('mN').value]=p}return}
+ const F=FMT[cfmt];hLat=c[0]<0?'S':'N';hLon=c[1]<0?'W':'E';
+ if(cfmt==='dec'){$('mLat').value=Math.abs(c[0]).toFixed(5).padStart(8,'0');$('mLon').value=Math.abs(c[1]).toFixed(5).padStart(9,'0');return}
+ const m=escreve(c,cfmt).match(/^[NS](.+?) [EW](.+)$/);$('mLat').value=m[1];$('mLon').value=m[2];
+}
+const limpaMasc=()=>{for(const i of['mLat','mLon','mZona','mQuad','mE','mN'])$(i).value='';hLat='S';hLon='W'};
+for(const[i,k]of[['mLat','la'],['mLon','lo']])$(i).addEventListener('input',()=>{
+ const F=FMT[cfmt],max=F[k].reduce((x,y)=>x+y),d=digitos($(i).value).slice(0,max);$(i).value=formata(d,F[k],F.s);
+ monta();pagina();if(i==='mLat'&&d.length===max)$('mLon').focus();
+});
+$('mZona').addEventListener('input',()=>{const v=$('mZona').value.toUpperCase().replace(/[^0-9A-Z]/g,'');$('mZona').value=v;monta();pagina();if(/^\d{1,2}[A-Z]$/.test(v))$('mQuad').focus()});
+$('mQuad').addEventListener('input',()=>{const v=$('mQuad').value.toUpperCase().replace(/[^A-Z]/g,'');$('mQuad').value=v;monta();pagina();if(v.length===2)$('mE').focus()});
+for(const i of['mE','mN'])$(i).addEventListener('input',()=>{$(i).value=digitos($(i).value);monta();pagina();if(i==='mE'&&$(i).value.length===5)$('mN').focus()});
+for(const b of document.querySelectorAll('[data-h]'))b.onclick=()=>{const h=b.dataset.h;if(h==='N'||h==='S')hLat=h;else hLon=h;monta();pagina()};
+$('bColar').onclick=()=>{colar=!colar;if(!colar)enche(coord($('c-centro').value));pagina()};
+// Escolha do ponto num mapa (Leaflet; não gasta acesso do Google)
+let mp=null,marca=null,escolhido=null,sat=true,camadas=null,carregando=null;
+// satélite: imagem do Google com nomes de ruas; sem chave ou sem cota, usa o Sentinel-2 (2016)
+const G='https://tile.googleapis.com/',chaveG=()=>encodeURIComponent(temChave());
+const reserva=()=>L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/GoogleMapsCompatible/{z}/{y}/{x}.jpg',{maxZoom:21,maxNativeZoom:14,attribution:'Sentinel-2 cloudless (2016) por EOX, dados Copernicus'});
+async function satelite(){
+ const grupo=camadas[1],usa=c=>{grupo.clearLayers();grupo.addLayer(c)};
+ try{
+  if(!temChave())throw 0;
+  let g={};try{g=JSON.parse(localStorage.orbitaSess||'{}')}catch{}
+  if(!(g.session&&g.expiry*1000>Date.now()+864e5)){
+   const r=await fetch(G+'v1/createSession?key='+chaveG(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mapType:'satellite',layerTypes:['layerRoadmap'],language:'pt-BR',region:'BR'})});
+   if(!r.ok)throw 0;g=await r.json();try{localStorage.orbitaSess=JSON.stringify(g)}catch{}
+  }
+  let falhas=0;
+  const c=L.tileLayer(G+'v1/2dtiles/{z}/{x}/{y}?session='+g.session+'&key='+chaveG(),{maxZoom:21,maxNativeZoom:20,attribution:'Google Maps'});
+  c.on('tileerror',()=>{if(++falhas===4){try{delete localStorage.orbitaSess}catch{}usa(reserva())}});
+  usa(c);
+  let credito='';
+  const creditar=async()=>{
+   if(!grupo.hasLayer(c)||!mp.hasLayer(grupo))return;
+   const q=mp.getBounds(),n=v=>Math.max(-180,Math.min(180,v));
+   try{const r=await fetch(G+`tile/v1/viewport?session=${g.session}&key=${chaveG()}&zoom=${Math.min(20,mp.getZoom())}&north=${Math.min(85,q.getNorth())}&south=${Math.max(-85,q.getSouth())}&east=${n(q.getEast())}&west=${n(q.getWest())}`);
+    const novo=(await r.json()).copyright||'';if(novo===credito)return;
+    const at=mp.attributionControl;if(credito)at.removeAttribution(credito);if(novo)at.addAttribution(novo);credito=novo}catch{}
+  };
+  mp.on('moveend',creditar);creditar();
+  c.on('remove',()=>{if(credito)mp.attributionControl.removeAttribution(credito);credito=''});c.on('add',()=>setTimeout(creditar));
+ }catch{usa(reserva())}
+}
+function leaflet(){
+ return carregando=carregando||new Promise((ok,nao)=>{
+  const base='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet';
+  const css=document.createElement('link');css.rel='stylesheet';css.href=base+'.css';document.head.append(css);
+  const js=document.createElement('script');js.src=base+'.js';js.onload=ok;js.onerror=()=>{carregando=null;js.remove();nao()};document.head.append(js);
+ });
+}
+function marcar(c){
+ escolhido=c;if(marca)marca.setLatLng(c);else marca=L.circleMarker(c,{radius:9,color:'#000',weight:2,fillColor:'#4dfa5e',fillOpacity:1,interactive:false}).addTo(mp);
+ $('pEscolha').textContent=escreve(c,'gmc');$('bUsa').disabled=false;
+}
+$('bMapa').onclick=async()=>{
+ document.activeElement.blur();
+ try{await leaflet()}catch{$('cErro').textContent='Sem internet para abrir o mapa.';return}
+ $('escolha').hidden=false;
+ const c=$('c-centro').value.trim()&&coord($('c-centro').value);
+ if(!mp){
+  mp=L.map('lmapa',{zoomControl:true,worldCopyJump:true}).setView(c||[-15,-52],c?(auto?16:13):4);
+  camadas=[L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}),
+   L.layerGroup()];
+  satelite();
+  camadas[1].addTo(mp);
+  mp.on('click',v=>{const p=v.latlng.wrap();marcar([p.lat,p.lng])});
+ }else{mp.invalidateSize();if(c)mp.setView(c,auto?16:Math.max(mp.getZoom(),12))}
+ if(c)marcar(c);else{if(marca)marca.remove();marca=escolhido=null;$('bUsa').disabled=true;$('pEscolha').textContent='Aproxime e toque no ponto.';
+  posicao(l=>{if(!escolhido&&!$('escolha').hidden){mp.setView(l,16);marcar(l)}})}
+};
+$('bCamada').onclick=()=>{mp.removeLayer(camadas[+sat]);sat=!sat;camadas[+sat].addTo(mp);$('bCamada').textContent=sat?'Ruas':'Satélite'};
+$('bFecha').onclick=()=>{$('escolha').hidden=true};
+$('bUsa').onclick=()=>{
+ if(!escolhido)return;auto=false;colar=false;limpaMasc();enche(escolhido);$('c-centro').value=escreve(escolhido,cfmt);$('cErro').textContent='';$('escolha').hidden=true;pagina();
+};
+// posição do aparelho: já vem preenchida, e um toque no campo apaga para digitar outra
+let auto=false;
+const CAMPOS_COORD=['mLat','mLon','mZona','mQuad','mE','mN','c-centro'];
+const posicao=(sim,nao)=>navigator.geolocation?navigator.geolocation.getCurrentPosition(q=>sim([q.coords.latitude,q.coords.longitude]),()=>nao&&nao(),{enableHighAccuracy:true,timeout:10000,maximumAge:60000}):nao&&nao();
+function preenche(c){
+ colar=false;limpaMasc();enche(c);$('c-centro').value=escreve(c,cfmt);$('cErro').textContent='';auto=true;pagina();
+ $('cLida').textContent='Sua posição atual: '+escreve(c,'gmc')+'. Toque no campo para trocar.';
+}
+const vazio=()=>CAMPOS_COORD.every(i=>!$(i).value);
+const sugere=()=>posicao(c=>{if(vazio()&&!$('config').hidden)preenche(c)});
+for(const i of CAMPOS_COORD)$(i).addEventListener('focus',()=>{if(!auto)return;auto=false;limpaMasc();$('c-centro').value='';pagina()});
+$('bJa').onclick=()=>{$('cErro').textContent='';$('cLida').textContent='Procurando sua posição';
+ posicao(c=>{preenche(c);$('fc').requestSubmit()},()=>{pagina();$('cErro').textContent='Não consegui pegar sua posição. Libere a localização para este site.'})};
+$('bAqui').onclick=()=>{$('cErro').textContent='';$('cLida').textContent='Procurando sua posição';
+ posicao(preenche,()=>{pagina();$('cErro').textContent='Não consegui pegar sua posição. Libere a localização para este site.'})};
+if(DRONE){
+ document.title='Órbita Drone';for(const h of document.querySelectorAll('h1'))h.textContent='Órbita Drone';
+ const troca=(i,x)=>{const el=document.querySelector(`label[for="${i}"] small`);if(el)el.textContent=x};
+ troca('dist','em metros');troca('elev','em metros');troca('alt','em metros');troca('vel','em m/s');
+ $('lElev').querySelector('small').textContent='em metros: não consegui ler no mapa';
+ $('rH').min=5;$('rH').step=5;$('rD').min=10;$('rD').step=10;
+ $('rH').setAttribute('aria-label','Altura sobre o ponto, em metros');$('rD').setAttribute('aria-label','Distância em metros');
+ for(const b of document.querySelectorAll('[data-a],[data-d]'))b.setAttribute('aria-label',(+(b.dataset.a||b.dataset.d)>0?'Mais':'Menos')+(b.dataset.a?' 5 metros':' 10 metros'));
+ $('outra').href='../';$('outra').textContent='Abrir a versão para aeronave (pés e milhas)';
+ $('outra').parentElement.insertAdjacentHTML('afterend','<p class="nota inteiro">Na categoria aberta o limite é de 120 m acima do solo; peça o acesso ao espaço aéreo no SARPAS. A imagem 3D pode estar desatualizada e não mostra fios: não use para desviar de obstáculos.</p>');
+}
+function pagina(){
+ for(const b of document.querySelectorAll('[data-g]'))b.setAttribute('aria-pressed',b.dataset.g===cfmt);
+ const F=FMT[cfmt];
+ $('cEx').textContent=colar?'ex.: '+escreve([-23.5275,-46.6786],cfmt):'';
+ $('mGeo').hidden=colar||!F;$('mGrid').hidden=colar||!!F;$('lColar').hidden=!colar;
+ $('bColar').textContent=colar?'Voltar para a máscara':'Colar coordenada inteira';
+ if(F){$('mLat').placeholder=F.ex[0];$('mLon').placeholder=F.ex[1]}
+ for(const b of document.querySelectorAll('[data-h]'))b.setAttribute('aria-pressed',b.dataset.h===hLat||b.dataset.h===hLon);
+ const t=$('c-centro').value,c=t.trim()&&coord(t);
+ $('cLida').textContent=!t.trim()?'':c?'Lida: '+escreve(c,'gmc')+'. Confira.':/^\s*[A-HJ-NP-Z]{2}[\s\d]+$/i.test(t)?'No MGRS falta o fuso no começo, como 23K.':'Ainda não entendi esta coordenada.';
+}
+for(const b of document.querySelectorAll('[data-g]'))b.onclick=()=>{const c=coord($('c-centro').value);cfmt=b.dataset.g;limpaMasc();if(c){$('c-centro').value=escreve(c,cfmt);enche(c)}else if(!colar)$('c-centro').value='';pagina()};
+$('c-centro').oninput=pagina;
+$('fc').onsubmit=v=>{
+ v.preventDefault();
+ const val=i=>$('c-'+i).value.trim(),n=i=>num(val(i).replace(/^(\d{1,2})\.(\d{3})$/,'$1$2')),erro=(t,i)=>{$('cErro').textContent=t;if(i){const x=i==='centro'&&!colar?$(cfmt==='mgrs'?'mZona':'mLat'):$('c-'+i);x.scrollIntoView({block:'center'});x.focus({preventScroll:true})}};
+ // primeira vez: valores de partida; voltando por "Editar", mantém o que já foi ajustado
+ const c=coord(val('centro'));
+ if(!c)return erro('Confira a coordenada do centro.','centro');
+ const p=pronto?Math.round(mod(mag(e.sel+180))):360,d=pronto?num(e.dist):U.d0,h=pronto?num(e.alt):U.h0,ve=pronto?num(e.vel)||U.v0:U.v0,lado=pronto?e.curva:-1,
+  el=$('lElev').hidden?num(e.elev)||0:n('elev');
+ if(!(el>=-1500&&el<=20000))return erro('Digite a elevação do terreno no ponto, em pés.','elev');
+ erro('');document.activeElement.blur();if(voando)para();
+ const b=mod(p+declinacao(c[0],c[1],agora())-180);
+ Object.assign(e,{centro:val('centro'),fmt:cfmt,curva:lado,dist:String(d).replace('.',','),alt:String(h),elev:String(el),vel:String(ve),ref:'agl',b,sel:b,sm:1});
+ for(const i of campos)$(i).value=e[i];
+ pronto=true;perfil=false;fov=60*Math.pow(1/15,zoom/100);gira=sobe=0;$('config').hidden=true;pinta();
+ if(cena){cena.resize();camera();parte()}else if(temChave())$('bLiga').click();else $('estado').textContent='Sem chave do Google: use o botão do Google Earth.';
+};
+$('bVolta').onclick=()=>{if(voando)para();$('config').hidden=false};
+$('bNova').onclick=()=>{
+ if(voando)para();
+ for(const i of['centro','elev'])$('c-'+i).value='';pronto=false;
+ zoom=0;limpaMasc();colar=false;$('lElev').hidden=true;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;auto=false;sugere();
+};
+pagina();sugere();
+const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let dispensou=false;try{dispensou=!!localStorage.semInstalar}catch{}
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+const mostra=t=>{if(!app&&!dispensou){$('comoInst').textContent=t;$('instalar').hidden=false}};
+if(ios)mostra('Para usar como aplicativo: toque em Compartilhar no navegador e depois em Adicionar à Tela de Início.');
+let pede;addEventListener('beforeinstallprompt',v=>{v.preventDefault();pede=v;$('bInst').hidden=false;mostra('Use como aplicativo, com ícone na tela de início.')});
+$('bInst').onclick=async()=>{if(!pede)return;pede.prompt();await pede.userChoice;pede=null;$('instalar').hidden=true};
+$('bFecha').onclick=()=>{$('instalar').hidden=true;dispensou=true;try{localStorage.semInstalar=1}catch{}};
+addEventListener('appinstalled',()=>$('instalar').hidden=true);
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('../sw.js').catch(()=>{});
+window.orbita={coord,calc,escreve,declinacao,d3:()=>linha3d&&[linha3d.show,Cesium.Cartesian3.distance(cena.scene.camera.positionWC,pOrb)]};
+}
+</script></body></html>

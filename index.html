@@ -188,8 +188,10 @@ h1{font-size:22px;margin:0 0 10px}
  <p class="inteiro" id="cLida" role="status"></p>
  <label id="lElev" class="inteiro" hidden>Elevação do terreno no ponto <small>em pés: não consegui ler no mapa</small><input id="c-elev" inputmode="numeric"></label>
  <p class="inteiro" id="cErro" role="alert"></p>
+ <button type="button" class="inteiro" id="bJa">Usar minha posição atual</button>
  <button class="abrir inteiro" id="bPronto">Iniciar órbita</button>
  <div class="inteiro"><details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details></div>
+ <p class="nota inteiro"><a id="outra" href="drone/" style="color:var(--orb);font-weight:700">Abrir a versão para drone (metros)</a></p>
  <p class="nota inteiro">Ao abrir a vista, o local vai para o Google: não use coordenada sigilosa. O mapa de escolha também usa o Google. Para estudo e familiarização, não para voo real.</p>
 </form></div>
 <style>
@@ -213,6 +215,9 @@ h1{font-size:22px;margin:0 0 10px}
 <script>
 {
 const $=i=>document.getElementById(i),R=Math.PI/180;
+const DRONE=/\/drone\//.test(location.pathname),GUARDA=DRONE?'orbitaDrone':'orbita';
+const U=DRONE?{h:1,d:1,H:'m',D:'m',V:'m/s',ph:5,pd:10,hmin:2,hmax:1000,dmin:10,dmax:5000,vmin:1,vmax:30,h0:60,d0:100,v0:8,rh:200,rd:500,cas:0}
+ :{h:.3048,d:1852,H:'ft',D:'NM',V:'nós',ph:100,pd:.1,hmin:100,hmax:45000,dmin:.1,dmax:30,vmin:30,vmax:600,h0:5000,d0:1.4,v0:200,rh:15000,rd:10,cas:1};
 const S=['Norte','Nordeste','Leste','Sudeste','Sul','Sudoeste','Oeste','Noroeste'],A=['N','NE','L','SE','S','SO','O','NO'];
 const campos=['centro','dist','elev','alt','vel'];
 const ini={centro:'-23.5275, -46.6786',dist:'2',elev:'2390',alt:'2600',vel:'200',ref:'agl',curva:-1,b:0,fmt:'dec',sel:0};
@@ -298,15 +303,15 @@ const mag=x=>x-dm();
 function calc(){
  const c=coord(e.centro),d=num(e.dist),el=num(e.elev),al=num(e.alt),v=num(e.vel);
  if(!c)return{erro:'Não entendi a coordenada do centro.'};
- if(!(d>=.1&&d<=30))return{erro:'Use uma distância entre 0,1 e 30 NM.'};
+ if(!(d>=U.dmin&&d<=U.dmax))return{erro:`Use uma distância entre ${br(U.dmin,U.cas)} e ${U.dmax} ${U.D}.`};
  if(!(el>=-1500&&el<=20000))return{erro:'Confira a altura do terreno no centro.'};
- if(!(v>=30&&v<=600))return{erro:'Use uma velocidade entre 30 e 600 nós.'};
+ if(!(v>=U.vmin&&v<=U.vmax))return{erro:`Use uma velocidade entre ${U.vmin} e ${U.vmax} ${U.V}.`};
  const h=e.ref==='msl'?al-el:al;
- if(!(h>=100&&h<=60000))return{erro:'A aeronave precisa ficar pelo menos 100 pés acima do centro.'};
- const dm=d*1852,hm=h*.3048-dm*dm/12742000,range=Math.hypot(dm,hm),tilt=Math.atan2(dm,hm)/R,b=e.b,ms=v*1852/3600;
+ if(!(h>=U.hmin&&h<=60000))return{erro:`A altura precisa ser de pelo menos ${U.hmin} ${U.H} acima do centro.`};
+ const dm=d*U.d,hm=h*U.h-dm*dm/12742000,range=Math.hypot(dm,hm),tilt=Math.atan2(dm,hm)/R,b=e.b,ms=DRONE?v:v*1852/3600;
  return{c,h,range,tilt,b,proaC:mod(b+180),proa:mod(b+90*e.curva),volta:2*Math.PI*dm/ms,banca:Math.atan(ms*ms/(9.80665*dm))/R,
-  alvo:[c[1],c[0],el*.3048],
-  url:`https://earth.google.com/web/@${c[0].toFixed(6)},${c[1].toFixed(6)},${(el*.3048).toFixed(1)}a,${range.toFixed(1)}d,60y,${mod(b+180)}h,${tilt.toFixed(2)}t,0r`};
+  alvo:[c[1],c[0],el*U.h],
+  url:`https://earth.google.com/web/@${c[0].toFixed(6)},${c[1].toFixed(6)},${(el*U.h).toFixed(1)}a,${range.toFixed(1)}d,60y,${mod(b+180)}h,${tilt.toFixed(2)}t,0r`};
 }
 function pinta(){
  const r=calc(),bm=mod(mag(e.b)),perto=Math.round(bm/45)%8,P=(b,q)=>[180+q*Math.sin(b*R),180-q*Math.cos(b*R)];
@@ -324,7 +329,7 @@ function pinta(){
  if(!r.erro){
   $('abrir').href=r.url;$('abrir').textContent='Abrir no Google Earth: setor '+S[perto]+', proa '+tres(b+180)+'M';
   const s=Math.round(r.volta);
-  for(const[k,v]of[['Altura sobre o centro',br(r.h)+' ft'],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/1852,2)+' NM'],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°'],['Declinação magnética',br(Math.abs(dm()),1)+'° '+(dm()<0?'W':'E')]]){
+  for(const[k,v]of[['Altura sobre o centro',br(r.h)+' '+U.H],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/U.d,DRONE?0:2)+' '+U.D],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°'],['Declinação magnética',br(Math.abs(dm()),1)+'° '+(dm()<0?'W':'E')]]){
    const a=document.createElement('dt'),d=document.createElement('dd');a.textContent=k;d.textContent=v;$('conta').append(a,d)}
  }
  $('bLado').textContent=e.curva<0?'⇄ Esquerda':'⇄ Direita';
@@ -332,14 +337,14 @@ function pinta(){
  $('exemplo').textContent='ex.: '+escreve([-23.5275,-46.6786],e.fmt);
  for(const[i,v]of[['msl',e.ref==='msl'],['agl',e.ref==='agl'],['esq',e.curva<0],['dir',e.curva>0]])$(i).setAttribute('aria-pressed',v);
  for(const[i,v]of[['proa',proa],['proaC',b+180]])if(document.activeElement!==$(i)||!digitando)$(i).value=tres(v).slice(0,3);
- if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' NM';$('vDist').textContent=br(num(e.dist)||0,1)+' NM';$('rD').max=Math.max(10,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(15000,Math.ceil(r.h/100)*100);$('rH').value=Math.round(r.h/100)*100}$('vAlt').textContent=r.erro?'--':br(r.h)+' ft'}
- try{localStorage.orbita=JSON.stringify(e)}catch{}
+ if(cena){$('rDist').value=e.dist.replace(',','.');$('oDist').textContent=e.dist+' '+U.D;$('vDist').textContent=br(num(e.dist)||0,U.cas)+' '+U.D;$('rD').max=Math.max(U.rd,num(e.dist)||0);$('rD').value=num(e.dist)||0;if(!r.erro){$('rH').max=Math.max(U.rh,Math.ceil(r.h/U.ph)*U.ph);$('rH').value=Math.round(r.h/100)*100}$('vAlt').textContent=r.erro?'--':br(r.h)+' '+U.H}
+ try{localStorage[GUARDA]=JSON.stringify(e)}catch{}
 }
 let perfil=false,gp=0,vista=0;
 function saiPerfil(){if(perfil){perfil=false;gp=gira=sobe=zoom=0;fov=60}}
 const muda=o=>{Object.assign(e,o);if('b'in o){e.sel=o.b;saiPerfil()}$('erroP').textContent='';pinta();if(cena)camera()};
 function comeca(d){
- let g={};try{g=JSON.parse(localStorage.orbita||'{}')}catch{}
+ let g={};try{g=JSON.parse(localStorage[GUARDA]||'{}')}catch{}
  e={...ini,...g,...(d&&d.centro!==undefined?d:{})};
  if(!(e.b>=0&&e.b<360))e.b=0;
  if(!g.sm){e.b=mod(Math.round(e.b/45)*45+dm());e.sm=1}
@@ -387,7 +392,7 @@ function camera(){
  // no perfil a câmera fica no través do começo da rampa: 90° com o eixo, na mesma distância e altura
  let alvo=r.alvo,proaCam=r.proaC;
  if(perfil){
-  const a=num(e.dist)*1852/6371000,la=r.c[0]*R,b=e.sel*R,la2=Math.asin(Math.sin(la)*Math.cos(a)+Math.cos(la)*Math.sin(a)*Math.cos(b)),
+  const a=num(e.dist)*U.d/6371000,la=r.c[0]*R,b=e.sel*R,la2=Math.asin(Math.sin(la)*Math.cos(a)+Math.cos(la)*Math.sin(a)*Math.cos(b)),
    lo2=r.c[1]*R+Math.atan2(Math.sin(b)*Math.sin(a)*Math.cos(la),Math.cos(a)-Math.sin(la)*Math.sin(la2));
   alvo=[lo2/R,la2/R,r.alvo[2]];proaCam=mod(e.sel+180-90*e.curva+gp);
  }
@@ -438,8 +443,8 @@ $('bCentro').onclick=()=>{gira=sobe=0;camera()};
 $('rDist').oninput=()=>{const v=$('rDist').value.replace('.',',');$('dist').value=v;muda({dist:v})};
 function toque(d){
  if(d.z){let z=Math.max(Math.min(-25.6,zoom),Math.min(100,zoom+d.z*10));if((zoom<0&&z>0)||(zoom>0&&z<0))z=0;zoom=z;fov=60*Math.pow(1/15,zoom/100);camera()}
- else if(d.a){const base=e.ref==='msl'?num(e.elev)||0:0,h=Math.max(100,Math.min(45000,Math.round(((num(e.alt)||0)-base+ +d.a)/100)*100)),v=String(Math.round(base+h));$('alt').value=v;muda({alt:v})}
- else if(d.d){const v=String(Math.max(.1,Math.min(30,Math.round((num(e.dist)||0)*10+ +d.d)/10))).replace('.',',');$('dist').value=v;muda({dist:v})}
+ else if(d.a){const base=e.ref==='msl'?num(e.elev)||0:0,h=Math.max(U.hmin,Math.min(U.hmax,Math.round(((num(e.alt)||0)-base+Math.sign(d.a)*U.ph)/U.ph)*U.ph)),v=String(Math.round(base+h));$('alt').value=v;muda({alt:v})}
+ else if(d.d){const v=String(+Math.max(U.dmin,Math.min(U.dmax,Math.round((num(e.dist)||0)/U.pd+Math.sign(d.d))*U.pd)).toFixed(1)).replace('.',',');$('dist').value=v;muda({dist:v})}
  else if(d.p){if(voando)para();muda({b:mod(Math.round(mag(e.sel+180))+ +d.p+dm()-180)})}
 }
 $('rProa').oninput=()=>{const v=+$('rProa').value;if(voando)para();muda({b:mod(v+dm()-180)})};
@@ -451,7 +456,7 @@ $('bSel').onclick=()=>{if(voando)para();gira=sobe=0;muda({b:e.sel})};
 function aponta(){
  const r=calc();if(r.erro)return;
  const t=cena.canvas,w=t.clientWidth,h=t.clientHeight,maior=Math.max(w,h),
-  baixo=r.h*.3048/(num(e.dist)*1852);// tangente do ângulo até o centro, abaixo da rampa
+  baixo=r.h*U.h/(num(e.dist)*U.d);// tangente do ângulo até o centro, abaixo da rampa
  const meio=Math.atan(baixo)/2; // o começo da rampa fica um pouco acima do meio da tela
  fov=Math.min(130,Math.max(60,2*Math.atan(1.15*Math.max(1.25*maior/w,1.4*Math.tan(meio)*maior/h)/1.15)/R));
  zoom=-100*Math.log(fov/60)/Math.log(15);
@@ -477,7 +482,7 @@ function terreno(c){
   if(k!==lido)return;
   if(Number.isFinite(h)){
    $('estado').textContent='';$('lElev').hidden=true;
-   e.elev=String(Math.round(h/.3048));$('elev').value=e.elev;pinta();camera();
+   e.elev=String(Math.round(h/U.h));$('elev').value=e.elev;pinta();camera();
   }else{
    lido='';if(voando)para();$('estado').textContent='';$('lElev').hidden=false;$('cErro').textContent='Não consegui ler o terreno. Digite a elevação em pés.';$('c-elev').value='';$('config').hidden=false;manual=k;
   }
@@ -485,7 +490,7 @@ function terreno(c){
 }
 let linhaOn=true,linhaChave='',linhaPrim=null,linha3d=null,cortina=null,riscos=null,cortinaChave='',ponto=null,pontos=null,pOrb=null;
 function linhaAr(r){
- const d=num(e.dist)*1852,hm=r.h*.3048-d*d/12742000,b=e.sel*R,centro=Cesium.Cartesian3.fromDegrees(...r.alvo);
+ const d=num(e.dist)*U.d,hm=r.h*U.h-d*d/12742000,b=e.sel*R,centro=Cesium.Cartesian3.fromDegrees(...r.alvo);
  pOrb=Cesium.Matrix4.multiplyByPoint(Cesium.Transforms.eastNorthUpToFixedFrame(centro),new Cesium.Cartesian3(d*Math.sin(b),d*Math.cos(b),hm),new Cesium.Cartesian3());
  const cor=Cesium.Color.fromCssColorString('#4dfa5e');
  if(!linha3d){
@@ -510,10 +515,10 @@ function linhaAr(r){
   }
  }
  // vista exatamente do ponto, a linha fica de topo (vira um ponto): some ali
- linha3d.show=ponto.show=cortina.show=riscos.show=linhaOn&&Cesium.Cartesian3.distance(cena.scene.camera.positionWC,pOrb)>60;
+ linha3d.show=ponto.show=cortina.show=riscos.show=linhaOn&&Cesium.Cartesian3.distance(cena.scene.camera.positionWC,pOrb)>(DRONE?5:60);
 }
 function linha(r){
- const d=num(e.dist)*1852/6371000,la=r.c[0]*R,lo=r.c[1]*R,b=e.sel*R;
+ const d=num(e.dist)*U.d/6371000,la=r.c[0]*R,lo=r.c[1]*R,b=e.sel*R;
  const la2=Math.asin(Math.sin(la)*Math.cos(d)+Math.cos(la)*Math.sin(d)*Math.cos(b)),lo2=lo+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(la),Math.cos(d)-Math.sin(la)*Math.sin(la2));
  const k=[linhaOn,r.c,d,e.sel].join();if(k===linhaChave)return;linhaChave=k;
  const P=cena.scene.groundPrimitives;if(linhaPrim){P.remove(linhaPrim);linhaPrim=null}
@@ -648,15 +653,15 @@ $('bMapa').onclick=async()=>{
  $('escolha').hidden=false;
  const c=$('c-centro').value.trim()&&coord($('c-centro').value);
  if(!mp){
-  mp=L.map('lmapa',{zoomControl:true,worldCopyJump:true}).setView(c||[-15,-52],c?13:4);
+  mp=L.map('lmapa',{zoomControl:true,worldCopyJump:true}).setView(c||[-15,-52],c?(auto?16:13):4);
   camadas=[L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}),
    L.layerGroup()];
   satelite();
   camadas[1].addTo(mp);
   mp.on('click',v=>{const p=v.latlng.wrap();marcar([p.lat,p.lng])});
- }else{mp.invalidateSize();if(c)mp.setView(c,Math.max(mp.getZoom(),12))}
+ }else{mp.invalidateSize();if(c)mp.setView(c,auto?16:Math.max(mp.getZoom(),12))}
  if(c)marcar(c);else{if(marca)marca.remove();marca=escolhido=null;$('bUsa').disabled=true;$('pEscolha').textContent='Aproxime e toque no ponto.';
-  posicao(l=>{if(!escolhido&&!$('escolha').hidden)mp.setView(l,13)})}
+  posicao(l=>{if(!escolhido&&!$('escolha').hidden){mp.setView(l,16);marcar(l)}})}
 };
 $('bCamada').onclick=()=>{mp.removeLayer(camadas[+sat]);sat=!sat;camadas[+sat].addTo(mp);$('bCamada').textContent=sat?'Ruas':'Satélite'};
 $('bFecha').onclick=()=>{$('escolha').hidden=true};
@@ -674,8 +679,21 @@ function preenche(c){
 const vazio=()=>CAMPOS_COORD.every(i=>!$(i).value);
 const sugere=()=>posicao(c=>{if(vazio()&&!$('config').hidden)preenche(c)});
 for(const i of CAMPOS_COORD)$(i).addEventListener('focus',()=>{if(!auto)return;auto=false;limpaMasc();$('c-centro').value='';pagina()});
+$('bJa').onclick=()=>{$('cErro').textContent='';$('cLida').textContent='Procurando sua posição';
+ posicao(c=>{preenche(c);$('fc').requestSubmit()},()=>{pagina();$('cErro').textContent='Não consegui pegar sua posição. Libere a localização para este site.'})};
 $('bAqui').onclick=()=>{$('cErro').textContent='';$('cLida').textContent='Procurando sua posição';
  posicao(preenche,()=>{pagina();$('cErro').textContent='Não consegui pegar sua posição. Libere a localização para este site.'})};
+if(DRONE){
+ document.title='Órbita Drone';for(const h of document.querySelectorAll('h1'))h.textContent='Órbita Drone';
+ const troca=(i,x)=>{const el=document.querySelector(`label[for="${i}"] small`);if(el)el.textContent=x};
+ troca('dist','em metros');troca('elev','em metros');troca('alt','em metros');troca('vel','em m/s');
+ $('lElev').querySelector('small').textContent='em metros: não consegui ler no mapa';
+ $('rH').min=5;$('rH').step=5;$('rD').min=10;$('rD').step=10;
+ $('rH').setAttribute('aria-label','Altura sobre o ponto, em metros');$('rD').setAttribute('aria-label','Distância em metros');
+ for(const b of document.querySelectorAll('[data-a],[data-d]'))b.setAttribute('aria-label',(+(b.dataset.a||b.dataset.d)>0?'Mais':'Menos')+(b.dataset.a?' 5 metros':' 10 metros'));
+ $('outra').href='../';$('outra').textContent='Abrir a versão para aeronave (pés e milhas)';
+ $('outra').parentElement.insertAdjacentHTML('afterend','<p class="nota inteiro">Na categoria aberta o limite é de 120 m acima do solo; peça o acesso ao espaço aéreo no SARPAS. A imagem 3D pode estar desatualizada e não mostra fios: não use para desviar de obstáculos.</p>');
+}
 function pagina(){
  for(const b of document.querySelectorAll('[data-g]'))b.setAttribute('aria-pressed',b.dataset.g===cfmt);
  const F=FMT[cfmt];
@@ -695,7 +713,7 @@ $('fc').onsubmit=v=>{
  // primeira vez: valores de partida; voltando por "Editar", mantém o que já foi ajustado
  const c=coord(val('centro'));
  if(!c)return erro('Confira a coordenada do centro.','centro');
- const p=pronto?Math.round(mod(mag(e.sel+180))):360,d=pronto?num(e.dist):1.4,h=pronto?num(e.alt):5000,ve=pronto?num(e.vel)||200:200,lado=pronto?e.curva:-1,
+ const p=pronto?Math.round(mod(mag(e.sel+180))):360,d=pronto?num(e.dist):U.d0,h=pronto?num(e.alt):U.h0,ve=pronto?num(e.vel)||U.v0:U.v0,lado=pronto?e.curva:-1,
   el=$('lElev').hidden?num(e.elev)||0:n('elev');
  if(!(el>=-1500&&el<=20000))return erro('Digite a elevação do terreno no ponto, em pés.','elev');
  erro('');document.activeElement.blur();if(voando)para();
