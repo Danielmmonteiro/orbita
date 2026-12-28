@@ -66,7 +66,7 @@ button,input,.abrir{font:inherit;min-height:48px;border-radius:4px}
 #creditos{bottom:calc(4px + env(safe-area-inset-bottom))}
 @media(min-width:820px){#quadro{height:64vh}#voo{grid-template-columns:1fr 1fr;align-items:end}}
 </style>
-<div id="principais" hidden></div>
+<div id="principais" hidden><button id="bLado"></button></div>
 <section id="voo" aria-label="Controles do voo" hidden>
  <div class="linha"><button id="bVoo" class="abrir">Órbita</button><button id="bCentro">Centro</button><select id="ritmo" aria-label="Ritmo do voo"><option value="1">1×</option><option value="4" selected>4×</option><option value="10">10×</option></select></div>
  <label for="rDist">Distância <output id="oDist"></output><input type="range" id="rDist" min="0.5" max="10" step="0.1"></label>
@@ -113,7 +113,7 @@ dl{display:grid;grid-template-columns:1fr auto;margin:20px 0 0}dt,dd{margin:0;pa
  </div>
  <p id="erro" role="alert"></p>
  <dl id="conta"></dl>
- <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. O mapa de escolha carrega de OpenStreetMap e EOX. Para estudo e familiarização, não para voo real. Proas magnéticas (modelo WMM2025), sem vento. O mapa e os setores usam o norte magnético. A altura é contada a partir do que houver no ponto no mapa 3D (chão ou telhado).</p>
+ <p class="nota">Os parâmetros ficam só neste aparelho; ao abrir a vista, o local vai para o Google, então não use coordenada sigilosa. O mapa de escolha também usa o Google. Para estudo e familiarização, não para voo real. Proas magnéticas (modelo WMM2025), sem vento. O mapa e os setores usam o norte magnético. A altura é contada a partir do que houver no ponto no mapa 3D (chão ou telhado).</p>
 
 </section></div></main>
 <style>
@@ -166,16 +166,11 @@ h1{font-size:22px;margin:0 0 10px}
  </div>
  <label class="inteiro" id="lColar" hidden>Coordenada completa<input id="c-centro" autocorrect="off" autocapitalize="characters" spellcheck="false"></label>
  <p class="inteiro" id="cLida" role="status"></p>
- <button type="button" data-l="-1" aria-pressed="false">Órbita à esquerda</button><button type="button" data-l="1" aria-pressed="false">Órbita à direita</button>
- <label>Proa para o centro <small>magnética</small><input id="c-proa" inputmode="numeric" maxlength="3"></label>
- <label>Distância <small>em NM</small><input id="c-dist" inputmode="decimal"></label>
- <label>Altura sobre o ponto <small>em pés</small><input id="c-alt" inputmode="numeric"></label>
  <label id="lElev" class="inteiro" hidden>Elevação do terreno no ponto <small>em pés: não consegui ler no mapa</small><input id="c-elev" inputmode="numeric"></label>
- <label class="inteiro">Velocidade <small>em nós (em branco, usa 200)</small><input id="c-vel" inputmode="numeric"></label>
  <p class="inteiro" id="cErro" role="alert"></p>
- <button class="abrir inteiro" id="bPronto">Pronto</button>
+ <button class="abrir inteiro" id="bPronto">Iniciar órbita</button>
  <div class="inteiro"><details id="ativa"><summary>Ativar o voo na tela</summary><label for="chave">Chave do Google <small>Map Tiles API; fica só neste aparelho</small><input id="chave" autocomplete="off" autocapitalize="off" spellcheck="false"></label></details></div>
- <p class="nota inteiro">Ao abrir a vista, o local vai para o Google: não use coordenada sigilosa. O mapa de escolha carrega de OpenStreetMap e EOX. Para estudo e familiarização, não para voo real.</p>
+ <p class="nota inteiro">Ao abrir a vista, o local vai para o Google: não use coordenada sigilosa. O mapa de escolha também usa o Google. Para estudo e familiarização, não para voo real.</p>
 </form></div>
 <style>
 #config{position:fixed;inset:0;z-index:40;overflow-y:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
@@ -192,7 +187,7 @@ h1{font-size:22px;margin:0 0 10px}
 .barra{display:flex;gap:8px;align-items:center;padding:8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left))}
 .barra p{flex:1;margin:0;font-size:13px;line-height:1.3}.barra button{min-height:40px;padding:4px 10px;font-size:14px}#bUsa{background:var(--orb);color:var(--on);border:0;font-weight:700}#bUsa:disabled{opacity:.4}
 .topo{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:10px}.topo h1{margin:0}#bVolta,#bNova{min-height:40px;padding:4px 8px}
-#principais #bLinha{grid-column:1/-1}
+#principais #bLinha{order:-2}#principais #bLado{order:-1}
 #mapa{cursor:grab;-webkit-user-select:none;user-select:none}
 </style>
 <script>
@@ -312,6 +307,7 @@ function pinta(){
   for(const[k,v]of[['Altura sobre o centro',br(r.h)+' ft'],['Centro abaixo do horizonte',br(90-r.tilt)+'°'],['Distância direta até o centro',br(r.range/1852,2)+' NM'],['Uma volta completa',Math.floor(s/60)+' min '+String(s%60).padStart(2,'0')+' s'],['Inclinação das asas',br(r.banca)+'°'],['Declinação magnética',br(Math.abs(dm()),1)+'° '+(dm()<0?'W':'E')]]){
    const a=document.createElement('dt'),d=document.createElement('dd');a.textContent=k;d.textContent=v;$('conta').append(a,d)}
  }
+ $('bLado').textContent=e.curva<0?'Curva: esquerda ⇄':'Curva: direita ⇄';
  for(const b of document.querySelectorAll('[data-f]'))b.setAttribute('aria-pressed',b.dataset.f===e.fmt);
  $('exemplo').textContent='ex.: '+escreve([-23.5275,-46.6786],e.fmt);
  for(const[i,v]of[['msl',e.ref==='msl'],['agl',e.ref==='agl'],['esq',e.curva<0],['dir',e.curva>0]])$(i).setAttribute('aria-pressed',v);
@@ -339,6 +335,7 @@ for(const[i,f]of[['proa',v=>v+dm()-90*e.curva],['proaC',v=>v+dm()-180]]){
 for(const c of campos)$(c).addEventListener('input',()=>muda({[c]:$(c).value}));
 for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{const c=coord(e.centro),f=b.dataset.f;if(c){const t=escreve(c,f);$('centro').value=t;muda({fmt:f,centro:t})}else muda({fmt:f})};
 $('msl').onclick=()=>muda({ref:'msl'});$('agl').onclick=()=>muda({ref:'agl'});
+$('bLado').onclick=()=>{saiPerfil();muda({curva:-e.curva})};
 $('esq').onclick=()=>muda({curva:-1});$('dir').onclick=()=>muda({curva:1});
 const mover=b=>{if(voando)para();saiPerfil();gira=sobe=0;e.b=mod(b);pinta();if(cena)camera()};
 const anda=k=>mover(Math.round(mag(e.b)/45)*45+k*e.curva*45+dm());
@@ -395,6 +392,7 @@ function passo(t){
 }
 $('bVoo').onclick=()=>{if(voando)return para();if(perfil){saiPerfil();camera()}voando=true;rotulo('Parar órbita');ult=performance.now();requestAnimationFrame(passo)};
 $('bVoo2').onclick=()=>$('bVoo').click();
+const parte=()=>{if(!voando&&$('config').hidden)$('bVoo').click()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&voando)para()});
 for(const i of['proa','proaC'])$(i).addEventListener('focus',()=>{if(voando)para()});
 $('bCentro').onclick=()=>{gira=sobe=0;camera()};
@@ -436,7 +434,7 @@ function terreno(c){
    $('estado').textContent='';$('lElev').hidden=true;
    e.elev=String(Math.round(h/.3048));$('elev').value=e.elev;pinta();camera();
   }else{
-   lido='';$('estado').textContent='';$('lElev').hidden=false;$('cErro').textContent='Não consegui ler o terreno. Digite a elevação em pés.';$('c-elev').value='';$('config').hidden=false;manual=k;
+   lido='';if(voando)para();$('estado').textContent='';$('lElev').hidden=false;$('cErro').textContent='Não consegui ler o terreno. Digite a elevação em pés.';$('c-elev').value='';$('config').hidden=false;manual=k;
   }
  },600);
 }
@@ -513,14 +511,14 @@ $('bLiga').onclick=async()=>{
   mapa=novo;w.scene.primitives.add(mapa);cena=w;let falhas=0;
   mapa.tileFailed.addEventListener(()=>{if(++falhas===5)$('estado').textContent='Parte da imagem não carregou. Feche e abra de novo.'});
   w.scene.postRender.addEventListener(()=>{if(mapa.tilesLoaded&&falhas<5)$('estado').textContent=''});
-  $('voo').hidden=false;$('quadro').classList.add('ativo');$('principais').hidden=false;pinta();camera();scrollTo(0,0);
+  $('voo').hidden=false;$('quadro').classList.add('ativo');$('principais').hidden=false;pinta();camera();scrollTo(0,0);parte();
  }catch(x){
   $('estado').textContent=(x.statusCode===400||x.statusCode===403?'O Google recusou a chave.':x.statusCode===429?'O limite de voos de hoje acabou.':window.Cesium&&x.statusCode===undefined?'Este aparelho não conseguiu mostrar a vista 3D.':'Não consegui carregar. Confira a internet.')+' Use o botão do Google Earth.';
  }
  $('bLiga').disabled=false;botao();
 };
 // ---- Página 1: parâmetros (em branco a cada abertura) ----
-let lado=0,cfmt=e.fmt;
+let pronto=false,cfmt=e.fmt;
 // Máscara da coordenada: monta o texto em #c-centro
 let hLat='S',hLon='W',colar=false;
 const FMT={gmc:{la:[2,2,3],lo:[3,2,3],s:[' ','.'],min:[4,5],ex:['23 31.650','046 40.716']},
@@ -621,7 +619,6 @@ $('bUsa').onclick=()=>{
 };
 function pagina(){
  for(const b of document.querySelectorAll('[data-g]'))b.setAttribute('aria-pressed',b.dataset.g===cfmt);
- for(const b of document.querySelectorAll('[data-l]'))b.setAttribute('aria-pressed',+b.dataset.l===lado);
  const F=FMT[cfmt];
  $('cEx').textContent=colar?'ex.: '+escreve([-23.5275,-46.6786],cfmt):'';
  $('mGeo').hidden=colar||!F;$('mGrid').hidden=colar||!!F;$('lColar').hidden=!colar;
@@ -632,31 +629,28 @@ function pagina(){
  $('cLida').textContent=!t.trim()?'':c?'Lida: '+escreve(c,'gmc')+'. Confira.':/^\s*[A-HJ-NP-Z]{2}[\s\d]+$/i.test(t)?'No MGRS falta o fuso no começo, como 23K.':'Ainda não entendi esta coordenada.';
 }
 for(const b of document.querySelectorAll('[data-g]'))b.onclick=()=>{const c=coord($('c-centro').value);cfmt=b.dataset.g;limpaMasc();if(c){$('c-centro').value=escreve(c,cfmt);enche(c)}else if(!colar)$('c-centro').value='';pagina()};
-for(const b of document.querySelectorAll('[data-l]'))b.onclick=()=>{lado=+b.dataset.l;pagina()};
 $('c-centro').oninput=pagina;
 $('fc').onsubmit=v=>{
  v.preventDefault();
  const val=i=>$('c-'+i).value.trim(),n=i=>num(val(i).replace(/^(\d{1,2})\.(\d{3})$/,'$1$2')),erro=(t,i)=>{$('cErro').textContent=t;if(i){const x=i==='centro'&&!colar?$(cfmt==='mgrs'?'mZona':'mLat'):$('c-'+i);x.scrollIntoView({block:'center'});x.focus({preventScroll:true})}};
- const c=coord(val('centro')),p=num(val('proa')),d=num(val('dist')),h=n('alt'),el=$('lElev').hidden?num(e.elev)||0:n('elev'),ve=val('vel')?n('vel'):200;
+ // primeira vez: valores de partida; voltando por "Editar", mantém o que já foi ajustado
+ const c=coord(val('centro'));
  if(!c)return erro('Confira a coordenada do centro.','centro');
- if(!lado)return erro('Escolha órbita à esquerda ou à direita.');
- if(!(p>=0&&p<=360))return erro('Digite a proa para o centro, de 0 a 360.','proa');
- if(!(d>=.1&&d<=30))return erro('Digite a distância, entre 0,1 e 30 NM.','dist');
- if(!(h>=100&&h<=45000))return erro('Digite a altura sobre o ponto, entre 100 e 45.000 ft.','alt');
+ const p=pronto?Math.round(mod(mag(e.sel+180))):360,d=pronto?num(e.dist):1.4,h=pronto?num(e.alt):5000,ve=pronto?num(e.vel)||200:200,lado=pronto?e.curva:-1,
+  el=$('lElev').hidden?num(e.elev)||0:n('elev');
  if(!(el>=-1500&&el<=20000))return erro('Digite a elevação do terreno no ponto, em pés.','elev');
- if(!(ve>=30&&ve<=600))return erro('A velocidade fica entre 30 e 600 nós.');
  erro('');document.activeElement.blur();if(voando)para();
  const b=mod(p+declinacao(c[0],c[1],agora())-180);
- Object.assign(e,{centro:val('centro'),fmt:cfmt,curva:lado,dist:val('dist').replace('.',','),alt:String(h),elev:String(el),vel:String(ve),ref:'agl',b,sel:b,sm:1});
+ Object.assign(e,{centro:val('centro'),fmt:cfmt,curva:lado,dist:String(d).replace('.',','),alt:String(h),elev:String(el),vel:String(ve),ref:'agl',b,sel:b,sm:1});
  for(const i of campos)$(i).value=e[i];
- perfil=false;fov=60*Math.pow(1/15,zoom/100);gira=sobe=0;$('config').hidden=true;pinta();
- if(cena){cena.resize();camera()}else if(temChave())$('bLiga').click();else $('estado').textContent='Sem chave do Google: use o botão do Google Earth.';
+ pronto=true;perfil=false;fov=60*Math.pow(1/15,zoom/100);gira=sobe=0;$('config').hidden=true;pinta();
+ if(cena){cena.resize();camera();parte()}else if(temChave())$('bLiga').click();else $('estado').textContent='Sem chave do Google: use o botão do Google Earth.';
 };
 $('bVolta').onclick=()=>{if(voando)para();$('config').hidden=false};
 $('bNova').onclick=()=>{
  if(voando)para();
- for(const i of['centro','proa','dist','alt','elev','vel'])$('c-'+i).value='';
- lado=0;zoom=0;limpaMasc();colar=false;$('lElev').hidden=true;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;
+ for(const i of['centro','elev'])$('c-'+i).value='';pronto=false;
+ zoom=0;limpaMasc();colar=false;$('lElev').hidden=true;fov=60;gira=sobe=0;$('cErro').textContent='';pagina();$('config').hidden=false;$('config').scrollTop=0;
 };
 pagina();
 const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
